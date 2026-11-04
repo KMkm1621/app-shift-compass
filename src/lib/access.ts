@@ -1,0 +1,50 @@
+import { useQuery, type QueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
+
+export type Access = {
+  userId: string;
+  displayName: string;
+  roles: Database["public"]["Enums"]["app_role"][];
+  isLead: boolean;
+  isDev: boolean;
+};
+
+/**
+ * Server-side role lookup. Roles live in public.user_roles and are read through
+ * RLS, so a browser cannot grant itself a role by editing local state.
+ */
+export async function getAccess(): Promise<Access> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Nicht angemeldet");
+
+  const [{ data: profile }, { data: roles }] = await Promise.all([
+    supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle(),
+    supabase.from("user_roles").select("role").eq("user_id", user.id),
+  ]);
+
+  const list = (roles ?? []).map((r) => r.role);
+  return {
+    userId: user.id,
+    displayName: profile?.display_name ?? user.email ?? "",
+    roles: list,
+    isLead: list.includes("schichtleitung") || list.includes("entwicklung"),
+    isDev: list.includes("entwicklung"),
+  };
+}
+
+export const accessOptions = {
+  queryKey: ["access"],
+  queryFn: getAccess,
+  staleTime: 60_000,
+};
+
+export function useAccess() {
+  return useQuery(accessOptions);
+}
+
+export function primeAccess(queryClient: QueryClient) {
+  return queryClient.ensureQueryData(accessOptions);
+}
