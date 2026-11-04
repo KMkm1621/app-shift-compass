@@ -10,33 +10,154 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BerichteRouteImport } from './routes/berichte'
+import { Route as EinstellungenRouteImport } from './routes/einstellungen'
+import { Route as LinienRouteImport } from './routes/linien'
+import { Route as MaschinenRouteImport } from './routes/maschinen'
+import { Route as NachrichtenRouteImport } from './routes/nachrichten'
+import { Route as SchichtplanRouteImport } from './routes/schichtplan'
+import { Route as StatistikRouteImport } from './routes/statistik'
+import { Route as StoerungRouteImport } from './routes/stoerung'
+import { Route as ZeitRouteImport } from './routes/zeit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BerichteRoute = BerichteRouteImport.update({
+  id: '/berichte',
+  path: '/berichte',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EinstellungenRoute = EinstellungenRouteImport.update({
+  id: '/einstellungen',
+  path: '/einstellungen',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LinienRoute = LinienRouteImport.update({
+  id: '/linien',
+  path: '/linien',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MaschinenRoute = MaschinenRouteImport.update({
+  id: '/maschinen',
+  path: '/maschinen',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NachrichtenRoute = NachrichtenRouteImport.update({
+  id: '/nachrichten',
+  path: '/nachrichten',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SchichtplanRoute = SchichtplanRouteImport.update({
+  id: '/schichtplan',
+  path: '/schichtplan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StatistikRoute = StatistikRouteImport.update({
+  id: '/statistik',
+  path: '/statistik',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StoerungRoute = StoerungRouteImport.update({
+  id: '/stoerung',
+  path: '/stoerung',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ZeitRoute = ZeitRouteImport.update({
+  id: '/zeit',
+  path: '/zeit',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/berichte': typeof BerichteRoute
+  '/einstellungen': typeof EinstellungenRoute
+  '/linien': typeof LinienRoute
+  '/maschinen': typeof MaschinenRoute
+  '/nachrichten': typeof NachrichtenRoute
+  '/schichtplan': typeof SchichtplanRoute
+  '/statistik': typeof StatistikRoute
+  '/stoerung': typeof StoerungRoute
+  '/zeit': typeof ZeitRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/berichte': typeof BerichteRoute
+  '/einstellungen': typeof EinstellungenRoute
+  '/linien': typeof LinienRoute
+  '/maschinen': typeof MaschinenRoute
+  '/nachrichten': typeof NachrichtenRoute
+  '/schichtplan': typeof SchichtplanRoute
+  '/statistik': typeof StatistikRoute
+  '/stoerung': typeof StoerungRoute
+  '/zeit': typeof ZeitRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/berichte': typeof BerichteRoute
+  '/einstellungen': typeof EinstellungenRoute
+  '/linien': typeof LinienRoute
+  '/maschinen': typeof MaschinenRoute
+  '/nachrichten': typeof NachrichtenRoute
+  '/schichtplan': typeof SchichtplanRoute
+  '/statistik': typeof StatistikRoute
+  '/stoerung': typeof StoerungRoute
+  '/zeit': typeof ZeitRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/berichte'
+    | '/einstellungen'
+    | '/linien'
+    | '/maschinen'
+    | '/nachrichten'
+    | '/schichtplan'
+    | '/statistik'
+    | '/stoerung'
+    | '/zeit'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/berichte'
+    | '/einstellungen'
+    | '/linien'
+    | '/maschinen'
+    | '/nachrichten'
+    | '/schichtplan'
+    | '/statistik'
+    | '/stoerung'
+    | '/zeit'
+  id:
+    | '__root__'
+    | '/'
+    | '/berichte'
+    | '/einstellungen'
+    | '/linien'
+    | '/maschinen'
+    | '/nachrichten'
+    | '/schichtplan'
+    | '/statistik'
+    | '/stoerung'
+    | '/zeit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BerichteRoute: typeof BerichteRoute
+  EinstellungenRoute: typeof EinstellungenRoute
+  LinienRoute: typeof LinienRoute
+  MaschinenRoute: typeof MaschinenRoute
+  NachrichtenRoute: typeof NachrichtenRoute
+  SchichtplanRoute: typeof SchichtplanRoute
+  StatistikRoute: typeof StatistikRoute
+  StoerungRoute: typeof StoerungRoute
+  ZeitRoute: typeof ZeitRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +169,83 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/berichte': {
+      id: '/berichte'
+      path: '/berichte'
+      fullPath: '/berichte'
+      preLoaderRoute: typeof BerichteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/einstellungen': {
+      id: '/einstellungen'
+      path: '/einstellungen'
+      fullPath: '/einstellungen'
+      preLoaderRoute: typeof EinstellungenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/linien': {
+      id: '/linien'
+      path: '/linien'
+      fullPath: '/linien'
+      preLoaderRoute: typeof LinienRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/maschinen': {
+      id: '/maschinen'
+      path: '/maschinen'
+      fullPath: '/maschinen'
+      preLoaderRoute: typeof MaschinenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/nachrichten': {
+      id: '/nachrichten'
+      path: '/nachrichten'
+      fullPath: '/nachrichten'
+      preLoaderRoute: typeof NachrichtenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/schichtplan': {
+      id: '/schichtplan'
+      path: '/schichtplan'
+      fullPath: '/schichtplan'
+      preLoaderRoute: typeof SchichtplanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/statistik': {
+      id: '/statistik'
+      path: '/statistik'
+      fullPath: '/statistik'
+      preLoaderRoute: typeof StatistikRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/stoerung': {
+      id: '/stoerung'
+      path: '/stoerung'
+      fullPath: '/stoerung'
+      preLoaderRoute: typeof StoerungRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/zeit': {
+      id: '/zeit'
+      path: '/zeit'
+      fullPath: '/zeit'
+      preLoaderRoute: typeof ZeitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BerichteRoute: BerichteRoute,
+  EinstellungenRoute: EinstellungenRoute,
+  LinienRoute: LinienRoute,
+  MaschinenRoute: MaschinenRoute,
+  NachrichtenRoute: NachrichtenRoute,
+  SchichtplanRoute: SchichtplanRoute,
+  StatistikRoute: StatistikRoute,
+  StoerungRoute: StoerungRoute,
+  ZeitRoute: ZeitRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
