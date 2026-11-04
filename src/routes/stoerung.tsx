@@ -16,10 +16,10 @@ function S() {
   return (
     <AppShell title="Störung melden" icon={AlertTriangle}>
       <label className="block text-sm font-semibold">Linie
-        <select className={`${field} mt-1`}><option>Linie 1</option><option selected>Linie 2</option><option>Linie 3</option></select>
+        <select defaultValue="Linie 2" className={`${field} mt-1`}><option>Linie 1</option><option>Linie 2</option><option>Linie 3</option></select>
       </label>
       <label className="block text-sm font-semibold">Maschine
-        <select className={`${field} mt-1`}><option>Abwicklung</option><option>Druckwerk</option><option selected>Verpackung</option><option>Schneidstation</option></select>
+        <select defaultValue="Verpackung" className={`${field} mt-1`}><option>Abwicklung</option><option>Druckwerk</option><option>Verpackung</option><option>Schneidstation</option></select>
       </label>
       <div className="text-sm font-semibold">Priorität
         <div className="mt-1 grid grid-cols-3 gap-2">
