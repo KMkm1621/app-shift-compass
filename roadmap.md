@@ -1,0 +1,21 @@
+# SchichtZeit – Arbeitsstand
+
+## Erledigt
+- [x] Grundlayout und Farben nach Vorlage (10 Bildschirme)
+- [x] Lovable Cloud zugeschaltet (Datenbank, Anmeldung, Server)
+- [x] E-Mail-Anmeldung eingeschaltet
+- [x] Zentrale Datenbank mit allen Bereichen: Profile, Rollen, Zeiterfassung, Pausen, Schichtplan, Maschinen, Störungen, Nachrichten, Berichte, Zuschlag-Einstellungen
+
+## In Arbeit
+- [ ] Grundstruktur in der App verdrahten: Anmeldebildschirm, Rollen (Mitarbeiter / Schichtleitung / Entwickler), drei Dashboards, Zeiterfassung die wirklich speichert
+
+## Offen
+- [ ] Zertifikate: HTTPS-Zertifikate für die Web-App klären und Status im Entwickler-Dashboard anzeigen (Kundenfrage vom 04.11.)
+- [ ] Störungs-Statuskette vollständig: gemeldet → in Bearbeitung → Maschine erreicht → behoben
+- [ ] Push-Benachrichtigungen bei Störungen
+- [ ] Auto Care: automatische Sicherungen, Server- und Fehlerüberwachung
+- [ ] Exportierbarer Quellcode als Übergabe
+
+## Nicht möglich hier
+- Native iPhone-/Android-App, TestFlight, App Store
+- Apple-Zertifikate und App-Signierung (nur für native Apps nötig)
