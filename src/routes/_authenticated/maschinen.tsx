@@ -20,6 +20,8 @@ const STATUSES = ["läuft", "stillstand", "wartung"] as const;
 const pct = (m: Machine) =>
   m.target > 0 ? Math.max(0, Math.min(100, Math.round((m.stock / m.target) * 100))) : 0;
 
+type MachinePatch = { status?: string; stock?: number; target?: number };
+
 function Maschinen() {
   const { data: access } = useAccess();
   const queryClient = useQueryClient();
@@ -40,7 +42,7 @@ function Maschinen() {
         target: Number(draft.target),
         warn_pct: Number(draft.warn),
         unit: draft.unit.trim() || "Stk.",
-        created_by: access?.userId,
+        created_by: access?.userId ?? null,
       });
       if (error) throw error;
     },
@@ -52,7 +54,7 @@ function Maschinen() {
   });
 
   const save = useMutation({
-    mutationFn: async ({ id, patch }: { id: string; patch: Record<string, unknown> }) => {
+    mutationFn: async ({ id, patch }: { id: string; patch: MachinePatch }) => {
       const { error } = await supabase.from("machines").update(patch).eq("id", id);
       if (error) throw error;
     },

@@ -13,6 +13,7 @@ import {
   teamWorkOptions,
   zuschlaegeOptions,
 } from "@/lib/data";
+import type { Fault } from "@/lib/data";
 import { DAY, DEFAULT_ZUSCHLAEGE, dayStart, fmtHMin, fmtTime, summarise, weekStart } from "@/lib/time";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -56,14 +57,19 @@ function Leitung() {
   }, [team, teamWork, zus]);
 
   const setStatus = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      const patch: Record<string, unknown> = {
-        status,
-        updated_at: new Date().toISOString(),
-        handled_by: access?.userId,
-      };
-      if (status === "behoben") patch.resolved_at = new Date().toISOString();
-      const { error } = await supabase.from("faults").update(patch).eq("id", id);
+    mutationFn: async ({ id, status }: { id: string; status: Fault["status"] }) => {
+      const iso = new Date().toISOString();
+      const handled_by = access?.userId ?? null;
+      const { error } =
+        status === "behoben"
+          ? await supabase
+              .from("faults")
+              .update({ status, updated_at: iso, handled_by, resolved_at: iso })
+              .eq("id", id)
+          : await supabase
+              .from("faults")
+              .update({ status, updated_at: iso, handled_by })
+              .eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["faults"] }),
@@ -173,7 +179,7 @@ function Leitung() {
               <Segmented
                 options={[...STEPS]}
                 value={f.status}
-                onChange={(status) => setStatus.mutate({ id: f.id, status })}
+                onChange={(status) => setStatus.mutate({ id: f.id, status: status as Fault["status"] })}
               />
             </div>
             <p className="mt-1 text-xs text-muted-foreground">

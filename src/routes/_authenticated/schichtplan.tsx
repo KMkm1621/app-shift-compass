@@ -49,9 +49,14 @@ function Plan() {
   const userId = access?.userId ?? "";
   const ws = weekStart(Date.now());
   const days = Array.from({ length: 7 }, (_, i) => ws + i * DAY);
+  const monthStart = new Date(new Date(ws).getFullYear(), new Date(ws).getMonth(), 1).getTime();
 
   const { data: mine = [] } = useQuery(
-    myAssignmentsOptions(userId, view === "Woche" ? ws : new Date(ws).getDate() > 1 ? ws : ws, view === "Woche" ? 7 : 7),
+    myAssignmentsOptions(
+      userId,
+      view === "Woche" ? ws : monthStart,
+      view === "Woche" ? 7 : 31,
+    ),
   );
   const { data: all = [] } = useQuery(teamAssignmentsOptions(ws, 7));
   const { data: team = [] } = useQuery(teamOptions);

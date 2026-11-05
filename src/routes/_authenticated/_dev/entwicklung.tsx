@@ -5,11 +5,14 @@ import { AppShell, Card, meta } from "@/components/AppShell";
 import { useAccess } from "@/lib/access";
 import { teamOptions } from "@/lib/data";
 import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
 
 export const Route = createFileRoute("/_authenticated/_dev/entwicklung")({
   head: () => meta("Entwickler – SchichtZeit", "Benutzer, Rollen und technische Übersicht der Web-App."),
   component: Entwicklung,
 });
+
+type Role = Database["public"]["Enums"]["app_role"];
 
 const TABLES = [
   "profiles",
@@ -24,7 +27,7 @@ const TABLES = [
   "app_settings",
 ] as const;
 
-const ROLES = ["mitarbeiter", "schichtleitung", "entwicklung"] as const;
+const ROLES: Role[] = ["mitarbeiter", "schichtleitung", "entwicklung"];
 
 function Entwicklung() {
   const { data: access } = useAccess();
@@ -54,7 +57,7 @@ function Entwicklung() {
   });
 
   const toggleRole = useMutation({
-    mutationFn: async ({ userId, role, on }: { userId: string; role: string; on: boolean }) => {
+    mutationFn: async ({ userId, role, on }: { userId: string; role: Role; on: boolean }) => {
       const { error } = on
         ? await supabase.from("user_roles").delete().eq("user_id", userId).eq("role", role)
         : await supabase.from("user_roles").insert({ user_id: userId, role });

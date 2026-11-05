@@ -57,9 +57,12 @@ function Zeit() {
   };
 
   const start = () =>
-    run(() =>
-      supabase.from("work_entries").insert({ user_id: userId, starts_at: new Date().toISOString() }),
-    );
+    run(async () => {
+      const { error } = await supabase
+        .from("work_entries")
+        .insert({ user_id: userId, starts_at: new Date().toISOString() });
+      if (error) throw error;
+    });
 
   const stop = () =>
     run(async () => {

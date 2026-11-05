@@ -16,11 +16,10 @@ import {
 import { AppShell, Card, meta } from "@/components/AppShell";
 import { useAccess } from "@/lib/access";
 import { performSignOut } from "@/lib/sign-out";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { schichtzeitenOptions, zuschlaegeOptions } from "@/lib/data";
 import { DEFAULT_SHIFTZEITEN, DEFAULT_ZUSCHLAEGE } from "@/lib/time";
 import { supabase } from "@/integrations/supabase/client";
-import { useQueryClient } from "@tanstack/react-query";
 
 export const Route = createFileRoute("/_authenticated/einstellungen")({
   head: () => meta("Einstellungen – SchichtZeit", "Zuschläge, Schichtzeiten und Mitarbeiter verwalten."),
