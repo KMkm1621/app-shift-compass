@@ -9,20 +9,27 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BerichteRouteImport } from './routes/berichte'
 import { Route as EinstellungenRouteImport } from './routes/einstellungen'
 import { Route as LinienRouteImport } from './routes/linien'
 import { Route as MaschinenRouteImport } from './routes/maschinen'
 import { Route as NachrichtenRouteImport } from './routes/nachrichten'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SchichtplanRouteImport } from './routes/schichtplan'
 import { Route as StatistikRouteImport } from './routes/statistik'
 import { Route as StoerungRouteImport } from './routes/stoerung'
 import { Route as ZeitRouteImport } from './routes/zeit'
+import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BerichteRoute = BerichteRouteImport.update({
@@ -50,6 +57,11 @@ const NachrichtenRoute = NachrichtenRouteImport.update({
   path: '/nachrichten',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SchichtplanRoute = SchichtplanRouteImport.update({
   id: '/schichtplan',
   path: '/schichtplan',
@@ -70,90 +82,111 @@ const ZeitRoute = ZeitRouteImport.update({
   path: '/zeit',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof AuthenticatedIndexRoute
+  '/auth': typeof AuthRoute
   '/berichte': typeof BerichteRoute
   '/einstellungen': typeof EinstellungenRoute
   '/linien': typeof LinienRoute
   '/maschinen': typeof MaschinenRoute
   '/nachrichten': typeof NachrichtenRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/schichtplan': typeof SchichtplanRoute
   '/statistik': typeof StatistikRoute
   '/stoerung': typeof StoerungRoute
   '/zeit': typeof ZeitRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/berichte': typeof BerichteRoute
   '/einstellungen': typeof EinstellungenRoute
   '/linien': typeof LinienRoute
   '/maschinen': typeof MaschinenRoute
   '/nachrichten': typeof NachrichtenRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/schichtplan': typeof SchichtplanRoute
   '/statistik': typeof StatistikRoute
   '/stoerung': typeof StoerungRoute
   '/zeit': typeof ZeitRoute
+  '/': typeof AuthenticatedIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
   '/berichte': typeof BerichteRoute
   '/einstellungen': typeof EinstellungenRoute
   '/linien': typeof LinienRoute
   '/maschinen': typeof MaschinenRoute
   '/nachrichten': typeof NachrichtenRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/schichtplan': typeof SchichtplanRoute
   '/statistik': typeof StatistikRoute
   '/stoerung': typeof StoerungRoute
   '/zeit': typeof ZeitRoute
+  '/_authenticated/': typeof AuthenticatedIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/auth'
     | '/berichte'
     | '/einstellungen'
     | '/linien'
     | '/maschinen'
     | '/nachrichten'
+    | '/reset-password'
     | '/schichtplan'
     | '/statistik'
     | '/stoerung'
     | '/zeit'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/'
+    | '/auth'
     | '/berichte'
     | '/einstellungen'
     | '/linien'
     | '/maschinen'
     | '/nachrichten'
+    | '/reset-password'
     | '/schichtplan'
     | '/statistik'
     | '/stoerung'
     | '/zeit'
+    | '/'
   id:
     | '__root__'
-    | '/'
+    | '/_authenticated'
+    | '/auth'
     | '/berichte'
     | '/einstellungen'
     | '/linien'
     | '/maschinen'
     | '/nachrichten'
+    | '/reset-password'
     | '/schichtplan'
     | '/statistik'
     | '/stoerung'
     | '/zeit'
+    | '/_authenticated/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
   BerichteRoute: typeof BerichteRoute
   EinstellungenRoute: typeof EinstellungenRoute
   LinienRoute: typeof LinienRoute
   MaschinenRoute: typeof MaschinenRoute
   NachrichtenRoute: typeof NachrichtenRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   SchichtplanRoute: typeof SchichtplanRoute
   StatistikRoute: typeof StatistikRoute
   StoerungRoute: typeof StoerungRoute
@@ -162,11 +195,18 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/berichte': {
@@ -204,6 +244,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NachrichtenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/schichtplan': {
       id: '/schichtplan'
       path: '/schichtplan'
@@ -232,16 +279,36 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ZeitRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/': {
+      id: '/_authenticated/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
   BerichteRoute: BerichteRoute,
   EinstellungenRoute: EinstellungenRoute,
   LinienRoute: LinienRoute,
   MaschinenRoute: MaschinenRoute,
   NachrichtenRoute: NachrichtenRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   SchichtplanRoute: SchichtplanRoute,
   StatistikRoute: StatistikRoute,
   StoerungRoute: StoerungRoute,
