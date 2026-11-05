@@ -1,0 +1,172 @@
+export const DAY = 86_400_000;
+
+export type Zuschlaege = {
+  nacht_pct: number;
+  ueberstd_pct: number;
+  nacht_von: string;
+  nacht_bis: string;
+  tag_soll_stunden: number;
+  woche_soll_stunden: number;
+  stunden_lohn: number;
+};
+
+export const DEFAULT_ZUSCHLAEGE: Zuschlaege = {
+  nacht_pct: 25,
+  ueberstd_pct: 25,
+  nacht_von: "22:00",
+  nacht_bis: "06:00",
+  tag_soll_stunden: 8,
+  woche_soll_stunden: 40,
+  stunden_lohn: 18.5,
+};
+
+export type ShiftTime = { label: string; von: string; bis: string };
+export type ShiftTimes = { frueh: ShiftTime; spaet: ShiftTime; nacht: ShiftTime };
+
+export const DEFAULT_SHIFTZEITEN: ShiftTimes = {
+  frueh: { label: "Frühschicht", von: "06:00", bis: "14:00" },
+  spaet: { label: "Spätschicht", von: "14:00", bis: "22:00" },
+  nacht: { label: "Nachtschicht", von: "22:00", bis: "06:00" },
+};
+
+export type Entry = {
+  id: string;
+  user_id: string;
+  starts_at: string;
+  ends_at: string | null;
+  note: string | null;
+};
+
+export type Break = {
+  id: string;
+  entry_id: string;
+  user_id: string;
+  starts_at: string;
+  ends_at: string | null;
+};
+
+export const dayStart = (t: number) => {
+  const d = new Date(t);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+};
+
+const atTime = (dayStartMs: number, hhmm: string) => {
+  const [h, m] = (hhmm || "00:00").split(":").map((n) => parseInt(n, 10) || 0);
+  return dayStartMs + h * 3_600_000 + m * 60_000;
+};
+
+/** Minutes of [start,end] that fall inside the night window (handles windows past midnight). */
+export function nightMinutes(start: number, end: number, von: string, bis: string) {
+  if (end <= start) return 0;
+  let total = 0;
+  for (let d = dayStart(start) - DAY; d <= dayStart(end); d += DAY) {
+    const wStart = atTime(d, von);
+    const wEnd = bis <= von ? atTime(d + DAY, bis) : atTime(d, bis);
+    const s = Math.max(start, wStart);
+    const e = Math.min(end, wEnd);
+    if (e > s) total += (e - s) / 60_000;
+  }
+  return total;
+}
+
+/** Worked minutes of one entry, minus its breaks. */
+export function workedMinutes(entry: Entry, breaks: Break[], now: number) {
+  const start = new Date(entry.starts_at).getTime();
+  const end = entry.ends_at ? new Date(entry.ends_at).getTime() : now;
+  let ms = end - start;
+  for (const b of breaks) {
+    const bs = new Date(b.starts_at).getTime();
+    const be = b.ends_at ? new Date(b.ends_at).getTime() : now;
+    ms -= Math.max(0, Math.min(be, end) - Math.max(bs, start));
+  }
+  return Math.max(0, ms) / 60_000;
+}
+
+export function breakMinutes(breaks: Break[], now: number) {
+  return (
+    breaks.reduce((acc, b) => {
+      const be = b.ends_at ? new Date(b.ends_at).getTime() : now;
+      return acc + Math.max(0, be - new Date(b.starts_at).getTime());
+    }, 0) / 60_000
+  );
+}
+
+export type Summary = {
+  worked: number;
+  night: number;
+  overtime: number;
+  nightEuro: number;
+  overtimeEuro: number;
+  totalEuro: number;
+};
+
+export function summarise(
+  entries: Entry[],
+  breaks: Break[],
+  now: number,
+  s: Zuschlaege,
+): Summary {
+  let worked = 0;
+  let night = 0;
+  for (const e of entries) {
+    const start = new Date(e.starts_at).getTime();
+    const end = e.ends_at ? new Date(e.ends_at).getTime() : now;
+    worked += workedMinutes(e, breaks.filter((b) => b.entry_id === e.id), now);
+    night += nightMinutes(start, end, s.nacht_von, s.nacht_bis);
+  }
+  const overtime = Math.max(0, worked - s.tag_soll_stunden * 60);
+  const nightEuro = (night / 60) * s.stunden_lohn * (s.nacht_pct / 100);
+  const overtimeEuro = (overtime / 60) * s.stunden_lohn * (s.ueberstd_pct / 100);
+  return { worked, night, overtime, nightEuro, overtimeEuro, totalEuro: nightEuro + overtimeEuro };
+}
+
+export const fmtHM = (min: number) => {
+  const m = Math.max(0, Math.round(min));
+  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
+};
+
+export const fmtHMin = (min: number) => `${fmtHM(min)} h`;
+
+export function fmtClock(ms: number) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60]
+    .map((n) => String(n).padStart(2, "0"))
+    .join(":");
+}
+
+export const fmtEuro = (v: number) =>
+  `${v.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+
+export const fmtTime = (t: number | string) =>
+  new Date(t).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+
+export const fmtDate = (t: number | string) =>
+  new Date(t).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" });
+
+/** Monday-based week start for a date. */
+export function weekStart(t: number) {
+  const d = new Date(t);
+  d.setHours(0, 0, 0, 0);
+  const dow = (d.getDay() + 6) % 7; // Monday = 0
+  return d.getTime() - dow * DAY;
+}
+
+export function isoWeek(t: number) {
+  const d = new Date(t);
+  d.setHours(0, 0, 0, 0);
+  const target = new Date(d.valueOf());
+  const dayNr = (d.getDay() + 6) % 7;
+  target.setDate(target.getDate() - dayNr + 3);
+  const firstThursday = new Date(target.getFullYear(), 0, 4);
+  const firstDayNr = (firstThursday.getDay() + 6) % 7;
+  firstThursday.setDate(firstThursday.getDate() - firstDayNr + 3);
+  const week = 1 + Math.round((target.valueOf() - firstThursday.valueOf()) / (7 * DAY));
+  return { year: target.getFullYear(), week };
+}
+
+export const weekLabel = (t: number) => {
+  const { week } = isoWeek(t);
+  const ws = weekStart(t);
+  return `KW ${week} (${fmtDate(ws)} – ${fmtDate(ws + 6 * DAY)})`;
+};
