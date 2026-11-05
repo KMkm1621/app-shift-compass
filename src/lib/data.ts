@@ -90,12 +90,23 @@ export const messagesOptions = queryOptions({
 export const teamOptions = queryOptions({
   queryKey: ["team"],
   queryFn: async () => {
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("id, display_name, line, active, user_roles(role)")
-      .order("created_at");
-    if (error) throw error;
-    return (data ?? []) as Person[];
+    // No foreign key between profiles and user_roles, so the two are read
+    // separately and joined here instead of with an embedded select.
+    const [profiles, roles] = await Promise.all([
+      supabase.from("profiles").select("id, display_name, line, active").order("created_at"),
+      supabase.from("user_roles").select("user_id, role"),
+    ]);
+    if (profiles.error) throw profiles.error;
+    const map = new Map<string, string[]>();
+    for (const r of roles.data ?? []) {
+      const list = map.get(r.user_id) ?? [];
+      list.push(r.role);
+      map.set(r.user_id, list);
+    }
+    return (profiles.data ?? []).map((p) => ({
+      ...p,
+      user_roles: (map.get(p.id) ?? []).map((role) => ({ role })),
+    })) as Person[];
   },
 });
 

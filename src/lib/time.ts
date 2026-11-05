@@ -52,7 +52,9 @@ export const dayStart = (t: number) => {
 };
 
 const atTime = (dayStartMs: number, hhmm: string) => {
-  const [h, m] = (hhmm || "00:00").split(":").map((n) => parseInt(n, 10) || 0);
+  const parts = (hhmm || "00:00").split(":");
+  const h = Number(parts[0]) || 0;
+  const m = Number(parts[1]) || 0;
   return dayStartMs + h * 3_600_000 + m * 60_000;
 };
 
