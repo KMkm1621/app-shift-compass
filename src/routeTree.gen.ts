@@ -14,14 +14,14 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BerichteRouteImport } from './routes/berichte'
 import { Route as EinstellungenRouteImport } from './routes/einstellungen'
 import { Route as LinienRouteImport } from './routes/linien'
-import { Route as MaschinenRouteImport } from './routes/maschinen'
 import { Route as NachrichtenRouteImport } from './routes/nachrichten'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SchichtplanRouteImport } from './routes/schichtplan'
 import { Route as StatistikRouteImport } from './routes/statistik'
-import { Route as StoerungRouteImport } from './routes/stoerung'
-import { Route as ZeitRouteImport } from './routes/zeit'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedMaschinenRouteImport } from './routes/_authenticated/maschinen'
+import { Route as AuthenticatedStoerungRouteImport } from './routes/_authenticated/stoerung'
+import { Route as AuthenticatedZeitRouteImport } from './routes/_authenticated/zeit'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
@@ -47,11 +47,6 @@ const LinienRoute = LinienRouteImport.update({
   path: '/linien',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MaschinenRoute = MaschinenRouteImport.update({
-  id: '/maschinen',
-  path: '/maschinen',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const NachrichtenRoute = NachrichtenRouteImport.update({
   id: '/nachrichten',
   path: '/nachrichten',
@@ -72,19 +67,24 @@ const StatistikRoute = StatistikRouteImport.update({
   path: '/statistik',
   getParentRoute: () => rootRouteImport,
 } as any)
-const StoerungRoute = StoerungRouteImport.update({
-  id: '/stoerung',
-  path: '/stoerung',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ZeitRoute = ZeitRouteImport.update({
-  id: '/zeit',
-  path: '/zeit',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedMaschinenRoute = AuthenticatedMaschinenRouteImport.update({
+  id: '/maschinen',
+  path: '/maschinen',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedStoerungRoute = AuthenticatedStoerungRouteImport.update({
+  id: '/stoerung',
+  path: '/stoerung',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedZeitRoute = AuthenticatedZeitRouteImport.update({
+  id: '/zeit',
+  path: '/zeit',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 
@@ -94,26 +94,26 @@ export interface FileRoutesByFullPath {
   '/berichte': typeof BerichteRoute
   '/einstellungen': typeof EinstellungenRoute
   '/linien': typeof LinienRoute
-  '/maschinen': typeof MaschinenRoute
   '/nachrichten': typeof NachrichtenRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schichtplan': typeof SchichtplanRoute
   '/statistik': typeof StatistikRoute
-  '/stoerung': typeof StoerungRoute
-  '/zeit': typeof ZeitRoute
+  '/maschinen': typeof AuthenticatedMaschinenRoute
+  '/stoerung': typeof AuthenticatedStoerungRoute
+  '/zeit': typeof AuthenticatedZeitRoute
 }
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/berichte': typeof BerichteRoute
   '/einstellungen': typeof EinstellungenRoute
   '/linien': typeof LinienRoute
-  '/maschinen': typeof MaschinenRoute
   '/nachrichten': typeof NachrichtenRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schichtplan': typeof SchichtplanRoute
   '/statistik': typeof StatistikRoute
-  '/stoerung': typeof StoerungRoute
-  '/zeit': typeof ZeitRoute
+  '/maschinen': typeof AuthenticatedMaschinenRoute
+  '/stoerung': typeof AuthenticatedStoerungRoute
+  '/zeit': typeof AuthenticatedZeitRoute
   '/': typeof AuthenticatedIndexRoute
 }
 export interface FileRoutesById {
@@ -123,13 +123,13 @@ export interface FileRoutesById {
   '/berichte': typeof BerichteRoute
   '/einstellungen': typeof EinstellungenRoute
   '/linien': typeof LinienRoute
-  '/maschinen': typeof MaschinenRoute
   '/nachrichten': typeof NachrichtenRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schichtplan': typeof SchichtplanRoute
   '/statistik': typeof StatistikRoute
-  '/stoerung': typeof StoerungRoute
-  '/zeit': typeof ZeitRoute
+  '/_authenticated/maschinen': typeof AuthenticatedMaschinenRoute
+  '/_authenticated/stoerung': typeof AuthenticatedStoerungRoute
+  '/_authenticated/zeit': typeof AuthenticatedZeitRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
 }
 export interface FileRouteTypes {
@@ -140,11 +140,11 @@ export interface FileRouteTypes {
     | '/berichte'
     | '/einstellungen'
     | '/linien'
-    | '/maschinen'
     | '/nachrichten'
     | '/reset-password'
     | '/schichtplan'
     | '/statistik'
+    | '/maschinen'
     | '/stoerung'
     | '/zeit'
   fileRoutesByTo: FileRoutesByTo
@@ -153,11 +153,11 @@ export interface FileRouteTypes {
     | '/berichte'
     | '/einstellungen'
     | '/linien'
-    | '/maschinen'
     | '/nachrichten'
     | '/reset-password'
     | '/schichtplan'
     | '/statistik'
+    | '/maschinen'
     | '/stoerung'
     | '/zeit'
     | '/'
@@ -168,13 +168,13 @@ export interface FileRouteTypes {
     | '/berichte'
     | '/einstellungen'
     | '/linien'
-    | '/maschinen'
     | '/nachrichten'
     | '/reset-password'
     | '/schichtplan'
     | '/statistik'
-    | '/stoerung'
-    | '/zeit'
+    | '/_authenticated/maschinen'
+    | '/_authenticated/stoerung'
+    | '/_authenticated/zeit'
     | '/_authenticated/'
   fileRoutesById: FileRoutesById
 }
@@ -184,13 +184,10 @@ export interface RootRouteChildren {
   BerichteRoute: typeof BerichteRoute
   EinstellungenRoute: typeof EinstellungenRoute
   LinienRoute: typeof LinienRoute
-  MaschinenRoute: typeof MaschinenRoute
   NachrichtenRoute: typeof NachrichtenRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SchichtplanRoute: typeof SchichtplanRoute
   StatistikRoute: typeof StatistikRoute
-  StoerungRoute: typeof StoerungRoute
-  ZeitRoute: typeof ZeitRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -230,13 +227,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LinienRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/maschinen': {
-      id: '/maschinen'
-      path: '/maschinen'
-      fullPath: '/maschinen'
-      preLoaderRoute: typeof MaschinenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/nachrichten': {
       id: '/nachrichten'
       path: '/nachrichten'
@@ -265,20 +255,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StatistikRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/stoerung': {
-      id: '/stoerung'
-      path: '/stoerung'
-      fullPath: '/stoerung'
-      preLoaderRoute: typeof StoerungRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/zeit': {
-      id: '/zeit'
-      path: '/zeit'
-      fullPath: '/zeit'
-      preLoaderRoute: typeof ZeitRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_authenticated/': {
       id: '/_authenticated/'
       path: '/'
@@ -286,14 +262,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/maschinen': {
+      id: '/_authenticated/maschinen'
+      path: '/maschinen'
+      fullPath: '/maschinen'
+      preLoaderRoute: typeof AuthenticatedMaschinenRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/stoerung': {
+      id: '/_authenticated/stoerung'
+      path: '/stoerung'
+      fullPath: '/stoerung'
+      preLoaderRoute: typeof AuthenticatedStoerungRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/zeit': {
+      id: '/_authenticated/zeit'
+      path: '/zeit'
+      fullPath: '/zeit'
+      preLoaderRoute: typeof AuthenticatedZeitRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedMaschinenRoute: typeof AuthenticatedMaschinenRoute
+  AuthenticatedStoerungRoute: typeof AuthenticatedStoerungRoute
+  AuthenticatedZeitRoute: typeof AuthenticatedZeitRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedMaschinenRoute: AuthenticatedMaschinenRoute,
+  AuthenticatedStoerungRoute: AuthenticatedStoerungRoute,
+  AuthenticatedZeitRoute: AuthenticatedZeitRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
 }
 
@@ -306,13 +309,10 @@ const rootRouteChildren: RootRouteChildren = {
   BerichteRoute: BerichteRoute,
   EinstellungenRoute: EinstellungenRoute,
   LinienRoute: LinienRoute,
-  MaschinenRoute: MaschinenRoute,
   NachrichtenRoute: NachrichtenRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SchichtplanRoute: SchichtplanRoute,
   StatistikRoute: StatistikRoute,
-  StoerungRoute: StoerungRoute,
-  ZeitRoute: ZeitRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
