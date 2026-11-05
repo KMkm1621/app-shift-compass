@@ -148,6 +148,35 @@ export function myWorkOptions(userId: string) {
   });
 }
 
+/** My own entries inside an arbitrary window (statistics, weekly report). */
+export function myWorkInRangeOptions(userId: string, fromMs: number, toMs: number) {
+  return queryOptions({
+    queryKey: ["work", "me", userId, "range", fromMs, toMs],
+    queryFn: async () => {
+      const from = new Date(fromMs).toISOString();
+      const to = new Date(toMs).toISOString();
+      const [entries, breaks] = await Promise.all([
+        supabase
+          .from("work_entries")
+          .select("*")
+          .eq("user_id", userId)
+          .gte("starts_at", from)
+          .lte("starts_at", to)
+          .order("starts_at", { ascending: false }),
+        supabase
+          .from("work_breaks")
+          .select("*")
+          .eq("user_id", userId)
+          .gte("starts_at", from)
+          .lte("starts_at", to),
+      ]);
+      if (entries.error) throw entries.error;
+      if (breaks.error) throw breaks.error;
+      return { entries: (entries.data ?? []) as Entry[], breaks: (breaks.data ?? []) as Break[] };
+    },
+  });
+}
+
 /** Time entries of everyone (only visible to Schichtleitung / Entwicklung through RLS). */
 export function teamWorkOptions(fromMs: number, toMs: number) {
   return queryOptions({
@@ -165,33 +194,25 @@ export function teamWorkOptions(fromMs: number, toMs: number) {
   });
 }
 
-export function myAssignmentsOptions(userId: string, fromMs = weekStart(Date.now())) {
+function planRows(fromMs: number, spanDays: number, userId?: string) {
   return queryOptions({
-    queryKey: ["plan", "me", userId, fromMs],
+    queryKey: ["plan", userId ?? "team", fromMs, spanDays],
     queryFn: async () => {
-      const { data, error } = await supabase
+      let q = supabase
         .from("shift_assignments")
         .select("*")
-        .eq("user_id", userId)
         .gte("work_date", new Date(fromMs).toISOString().slice(0, 10))
-        .lte("work_date", new Date(fromMs + 6 * DAY).toISOString().slice(0, 10));
+        .lte("work_date", new Date(fromMs + (spanDays - 1) * DAY).toISOString().slice(0, 10));
+      if (userId) q = q.eq("user_id", userId);
+      const { data, error } = await q;
       if (error) throw error;
       return data ?? [];
     },
   });
 }
 
-export function teamAssignmentsOptions(fromMs = weekStart(Date.now())) {
-  return queryOptions({
-    queryKey: ["plan", "team", fromMs],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("shift_assignments")
-        .select("*")
-        .gte("work_date", new Date(fromMs).toISOString().slice(0, 10))
-        .lte("work_date", new Date(fromMs + 6 * DAY).toISOString().slice(0, 10));
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
-}
+export const myAssignmentsOptions = (userId: string, fromMs = weekStart(Date.now()), spanDays = 7) =>
+  planRows(fromMs, spanDays, userId);
+
+export const teamAssignmentsOptions = (fromMs = weekStart(Date.now()), spanDays = 7) =>
+  planRows(fromMs, spanDays);
