@@ -7,6 +7,8 @@
 - [x] Zentrale Datenbank mit allen Bereichen: Profile, Rollen, Zeiterfassung, Pausen, Schichtplan, Maschinen, Störungen, Nachrichten, Berichte, Zuschlag-Einstellungen
 
 ## In Arbeit
+- [x] Startfehler behoben, Anmeldeseite läuft
+- [ ] Nach erster Anmeldung durch Korbinian: alle Bildschirme angemeldet durchtesten
 - [ ] Grundstruktur in der App verdrahten: Anmeldebildschirm, Rollen (Mitarbeiter / Schichtleitung / Entwickler), drei Dashboards, Zeiterfassung die wirklich speichert
 
 ## Offen
