@@ -12,6 +12,7 @@
 - [ ] Grundstruktur in der App verdrahten: Anmeldebildschirm, Rollen (Mitarbeiter / Schichtleitung / Entwickler), drei Dashboards, Zeiterfassung die wirklich speichert
 
 ## Offen
+- [ ] App veröffentlichen (produktive, dauerhaft erreichbare Adresse) — läuft
 - [ ] Zertifikate: HTTPS-Zertifikate für die Web-App klären und Status im Entwickler-Dashboard anzeigen (Kundenfrage vom 04.11.)
 - [ ] Störungs-Statuskette vollständig: gemeldet → in Bearbeitung → Maschine erreicht → behoben
 - [ ] Push-Benachrichtigungen bei Störungen
