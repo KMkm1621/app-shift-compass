@@ -11,8 +11,11 @@
 - [ ] Nach erster Anmeldung durch Korbinian: alle Bildschirme angemeldet durchtesten
 - [ ] Grundstruktur in der App verdrahten: Anmeldebildschirm, Rollen (Mitarbeiter / Schichtleitung / Entwickler), drei Dashboards, Zeiterfassung die wirklich speichert
 
+## Erledigt (Fortsetzung)
+- [x] App veröffentlicht unter pressroom-shift-compass.lovable.app (erreichbar, HTTP 200)
+- [x] Maschinen-Bearbeitung abgesichert: nur zugewiesene Mitarbeiter oder Leitung
+
 ## Offen
-- [ ] App veröffentlichen (produktive, dauerhaft erreichbare Adresse) — läuft
 - [ ] Zertifikate: HTTPS-Zertifikate für die Web-App klären und Status im Entwickler-Dashboard anzeigen (Kundenfrage vom 04.11.)
 - [ ] Störungs-Statuskette vollständig: gemeldet → in Bearbeitung → Maschine erreicht → behoben
 - [ ] Push-Benachrichtigungen bei Störungen
