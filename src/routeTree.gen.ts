@@ -11,17 +11,21 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
-import { Route as BerichteRouteImport } from './routes/berichte'
-import { Route as EinstellungenRouteImport } from './routes/einstellungen'
-import { Route as LinienRouteImport } from './routes/linien'
-import { Route as NachrichtenRouteImport } from './routes/nachrichten'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
-import { Route as SchichtplanRouteImport } from './routes/schichtplan'
-import { Route as StatistikRouteImport } from './routes/statistik'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedDevRouteImport } from './routes/_authenticated/_dev'
+import { Route as AuthenticatedLeitungRouteImport } from './routes/_authenticated/_leitung'
+import { Route as AuthenticatedBerichteRouteImport } from './routes/_authenticated/berichte'
+import { Route as AuthenticatedEinstellungenRouteImport } from './routes/_authenticated/einstellungen'
+import { Route as AuthenticatedLinienRouteImport } from './routes/_authenticated/linien'
 import { Route as AuthenticatedMaschinenRouteImport } from './routes/_authenticated/maschinen'
+import { Route as AuthenticatedNachrichtenRouteImport } from './routes/_authenticated/nachrichten'
+import { Route as AuthenticatedSchichtplanRouteImport } from './routes/_authenticated/schichtplan'
+import { Route as AuthenticatedStatistikRouteImport } from './routes/_authenticated/statistik'
 import { Route as AuthenticatedStoerungRouteImport } from './routes/_authenticated/stoerung'
 import { Route as AuthenticatedZeitRouteImport } from './routes/_authenticated/zeit'
+import { Route as AuthenticatedDevEntwicklungRouteImport } from './routes/_authenticated/_dev/entwicklung'
+import { Route as AuthenticatedLeitungLeitungRouteImport } from './routes/_authenticated/_leitung/leitung'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
@@ -32,39 +36,9 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BerichteRoute = BerichteRouteImport.update({
-  id: '/berichte',
-  path: '/berichte',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const EinstellungenRoute = EinstellungenRouteImport.update({
-  id: '/einstellungen',
-  path: '/einstellungen',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LinienRoute = LinienRouteImport.update({
-  id: '/linien',
-  path: '/linien',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const NachrichtenRoute = NachrichtenRouteImport.update({
-  id: '/nachrichten',
-  path: '/nachrichten',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SchichtplanRoute = SchichtplanRouteImport.update({
-  id: '/schichtplan',
-  path: '/schichtplan',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const StatistikRoute = StatistikRouteImport.update({
-  id: '/statistik',
-  path: '/statistik',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
@@ -72,9 +46,50 @@ const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedDevRoute = AuthenticatedDevRouteImport.update({
+  id: '/_dev',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedLeitungRoute = AuthenticatedLeitungRouteImport.update({
+  id: '/_leitung',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedBerichteRoute = AuthenticatedBerichteRouteImport.update({
+  id: '/berichte',
+  path: '/berichte',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedEinstellungenRoute =
+  AuthenticatedEinstellungenRouteImport.update({
+    id: '/einstellungen',
+    path: '/einstellungen',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedLinienRoute = AuthenticatedLinienRouteImport.update({
+  id: '/linien',
+  path: '/linien',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedMaschinenRoute = AuthenticatedMaschinenRouteImport.update({
   id: '/maschinen',
   path: '/maschinen',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedNachrichtenRoute =
+  AuthenticatedNachrichtenRouteImport.update({
+    id: '/nachrichten',
+    path: '/nachrichten',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSchichtplanRoute =
+  AuthenticatedSchichtplanRouteImport.update({
+    id: '/schichtplan',
+    path: '/schichtplan',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedStatistikRoute = AuthenticatedStatistikRouteImport.update({
+  id: '/statistik',
+  path: '/statistik',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedStoerungRoute = AuthenticatedStoerungRouteImport.update({
@@ -87,107 +102,129 @@ const AuthenticatedZeitRoute = AuthenticatedZeitRouteImport.update({
   path: '/zeit',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedDevEntwicklungRoute =
+  AuthenticatedDevEntwicklungRouteImport.update({
+    id: '/entwicklung',
+    path: '/entwicklung',
+    getParentRoute: () => AuthenticatedDevRoute,
+  } as any)
+const AuthenticatedLeitungLeitungRoute =
+  AuthenticatedLeitungLeitungRouteImport.update({
+    id: '/leitung',
+    path: '/leitung',
+    getParentRoute: () => AuthenticatedLeitungRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/auth': typeof AuthRoute
-  '/berichte': typeof BerichteRoute
-  '/einstellungen': typeof EinstellungenRoute
-  '/linien': typeof LinienRoute
-  '/nachrichten': typeof NachrichtenRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/schichtplan': typeof SchichtplanRoute
-  '/statistik': typeof StatistikRoute
+  '/berichte': typeof AuthenticatedBerichteRoute
+  '/einstellungen': typeof AuthenticatedEinstellungenRoute
+  '/linien': typeof AuthenticatedLinienRoute
   '/maschinen': typeof AuthenticatedMaschinenRoute
+  '/nachrichten': typeof AuthenticatedNachrichtenRoute
+  '/schichtplan': typeof AuthenticatedSchichtplanRoute
+  '/statistik': typeof AuthenticatedStatistikRoute
   '/stoerung': typeof AuthenticatedStoerungRoute
   '/zeit': typeof AuthenticatedZeitRoute
+  '/entwicklung': typeof AuthenticatedDevEntwicklungRoute
+  '/leitung': typeof AuthenticatedLeitungLeitungRoute
 }
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
-  '/berichte': typeof BerichteRoute
-  '/einstellungen': typeof EinstellungenRoute
-  '/linien': typeof LinienRoute
-  '/nachrichten': typeof NachrichtenRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/schichtplan': typeof SchichtplanRoute
-  '/statistik': typeof StatistikRoute
+  '/': typeof AuthenticatedIndexRoute
+  '/berichte': typeof AuthenticatedBerichteRoute
+  '/einstellungen': typeof AuthenticatedEinstellungenRoute
+  '/linien': typeof AuthenticatedLinienRoute
   '/maschinen': typeof AuthenticatedMaschinenRoute
+  '/nachrichten': typeof AuthenticatedNachrichtenRoute
+  '/schichtplan': typeof AuthenticatedSchichtplanRoute
+  '/statistik': typeof AuthenticatedStatistikRoute
   '/stoerung': typeof AuthenticatedStoerungRoute
   '/zeit': typeof AuthenticatedZeitRoute
-  '/': typeof AuthenticatedIndexRoute
+  '/entwicklung': typeof AuthenticatedDevEntwicklungRoute
+  '/leitung': typeof AuthenticatedLeitungLeitungRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
-  '/berichte': typeof BerichteRoute
-  '/einstellungen': typeof EinstellungenRoute
-  '/linien': typeof LinienRoute
-  '/nachrichten': typeof NachrichtenRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/schichtplan': typeof SchichtplanRoute
-  '/statistik': typeof StatistikRoute
+  '/_authenticated/_dev': typeof AuthenticatedDevRouteWithChildren
+  '/_authenticated/_leitung': typeof AuthenticatedLeitungRouteWithChildren
+  '/_authenticated/berichte': typeof AuthenticatedBerichteRoute
+  '/_authenticated/einstellungen': typeof AuthenticatedEinstellungenRoute
+  '/_authenticated/linien': typeof AuthenticatedLinienRoute
   '/_authenticated/maschinen': typeof AuthenticatedMaschinenRoute
+  '/_authenticated/nachrichten': typeof AuthenticatedNachrichtenRoute
+  '/_authenticated/schichtplan': typeof AuthenticatedSchichtplanRoute
+  '/_authenticated/statistik': typeof AuthenticatedStatistikRoute
   '/_authenticated/stoerung': typeof AuthenticatedStoerungRoute
   '/_authenticated/zeit': typeof AuthenticatedZeitRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/_dev/entwicklung': typeof AuthenticatedDevEntwicklungRoute
+  '/_authenticated/_leitung/leitung': typeof AuthenticatedLeitungLeitungRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/auth'
+    | '/reset-password'
     | '/berichte'
     | '/einstellungen'
     | '/linien'
+    | '/maschinen'
     | '/nachrichten'
-    | '/reset-password'
     | '/schichtplan'
     | '/statistik'
-    | '/maschinen'
     | '/stoerung'
     | '/zeit'
+    | '/entwicklung'
+    | '/leitung'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/auth'
+    | '/reset-password'
+    | '/'
     | '/berichte'
     | '/einstellungen'
     | '/linien'
+    | '/maschinen'
     | '/nachrichten'
-    | '/reset-password'
     | '/schichtplan'
     | '/statistik'
-    | '/maschinen'
     | '/stoerung'
     | '/zeit'
-    | '/'
+    | '/entwicklung'
+    | '/leitung'
   id:
     | '__root__'
     | '/_authenticated'
     | '/auth'
-    | '/berichte'
-    | '/einstellungen'
-    | '/linien'
-    | '/nachrichten'
     | '/reset-password'
-    | '/schichtplan'
-    | '/statistik'
+    | '/_authenticated/_dev'
+    | '/_authenticated/_leitung'
+    | '/_authenticated/berichte'
+    | '/_authenticated/einstellungen'
+    | '/_authenticated/linien'
     | '/_authenticated/maschinen'
+    | '/_authenticated/nachrichten'
+    | '/_authenticated/schichtplan'
+    | '/_authenticated/statistik'
     | '/_authenticated/stoerung'
     | '/_authenticated/zeit'
     | '/_authenticated/'
+    | '/_authenticated/_dev/entwicklung'
+    | '/_authenticated/_leitung/leitung'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
-  BerichteRoute: typeof BerichteRoute
-  EinstellungenRoute: typeof EinstellungenRoute
-  LinienRoute: typeof LinienRoute
-  NachrichtenRoute: typeof NachrichtenRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
-  SchichtplanRoute: typeof SchichtplanRoute
-  StatistikRoute: typeof StatistikRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -206,53 +243,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/berichte': {
-      id: '/berichte'
-      path: '/berichte'
-      fullPath: '/berichte'
-      preLoaderRoute: typeof BerichteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/einstellungen': {
-      id: '/einstellungen'
-      path: '/einstellungen'
-      fullPath: '/einstellungen'
-      preLoaderRoute: typeof EinstellungenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/linien': {
-      id: '/linien'
-      path: '/linien'
-      fullPath: '/linien'
-      preLoaderRoute: typeof LinienRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/nachrichten': {
-      id: '/nachrichten'
-      path: '/nachrichten'
-      fullPath: '/nachrichten'
-      preLoaderRoute: typeof NachrichtenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/schichtplan': {
-      id: '/schichtplan'
-      path: '/schichtplan'
-      fullPath: '/schichtplan'
-      preLoaderRoute: typeof SchichtplanRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/statistik': {
-      id: '/statistik'
-      path: '/statistik'
-      fullPath: '/statistik'
-      preLoaderRoute: typeof StatistikRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/': {
@@ -262,11 +257,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/_dev': {
+      id: '/_authenticated/_dev'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedDevRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/_leitung': {
+      id: '/_authenticated/_leitung'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedLeitungRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/berichte': {
+      id: '/_authenticated/berichte'
+      path: '/berichte'
+      fullPath: '/berichte'
+      preLoaderRoute: typeof AuthenticatedBerichteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/einstellungen': {
+      id: '/_authenticated/einstellungen'
+      path: '/einstellungen'
+      fullPath: '/einstellungen'
+      preLoaderRoute: typeof AuthenticatedEinstellungenRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/linien': {
+      id: '/_authenticated/linien'
+      path: '/linien'
+      fullPath: '/linien'
+      preLoaderRoute: typeof AuthenticatedLinienRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/maschinen': {
       id: '/_authenticated/maschinen'
       path: '/maschinen'
       fullPath: '/maschinen'
       preLoaderRoute: typeof AuthenticatedMaschinenRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/nachrichten': {
+      id: '/_authenticated/nachrichten'
+      path: '/nachrichten'
+      fullPath: '/nachrichten'
+      preLoaderRoute: typeof AuthenticatedNachrichtenRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/schichtplan': {
+      id: '/_authenticated/schichtplan'
+      path: '/schichtplan'
+      fullPath: '/schichtplan'
+      preLoaderRoute: typeof AuthenticatedSchichtplanRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/statistik': {
+      id: '/_authenticated/statistik'
+      path: '/statistik'
+      fullPath: '/statistik'
+      preLoaderRoute: typeof AuthenticatedStatistikRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/stoerung': {
@@ -283,18 +334,70 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedZeitRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/_dev/entwicklung': {
+      id: '/_authenticated/_dev/entwicklung'
+      path: '/entwicklung'
+      fullPath: '/entwicklung'
+      preLoaderRoute: typeof AuthenticatedDevEntwicklungRouteImport
+      parentRoute: typeof AuthenticatedDevRoute
+    }
+    '/_authenticated/_leitung/leitung': {
+      id: '/_authenticated/_leitung/leitung'
+      path: '/leitung'
+      fullPath: '/leitung'
+      preLoaderRoute: typeof AuthenticatedLeitungLeitungRouteImport
+      parentRoute: typeof AuthenticatedLeitungRoute
+    }
   }
 }
 
+interface AuthenticatedDevRouteChildren {
+  AuthenticatedDevEntwicklungRoute: typeof AuthenticatedDevEntwicklungRoute
+}
+
+const AuthenticatedDevRouteChildren: AuthenticatedDevRouteChildren = {
+  AuthenticatedDevEntwicklungRoute: AuthenticatedDevEntwicklungRoute,
+}
+
+const AuthenticatedDevRouteWithChildren =
+  AuthenticatedDevRoute._addFileChildren(AuthenticatedDevRouteChildren)
+
+interface AuthenticatedLeitungRouteChildren {
+  AuthenticatedLeitungLeitungRoute: typeof AuthenticatedLeitungLeitungRoute
+}
+
+const AuthenticatedLeitungRouteChildren: AuthenticatedLeitungRouteChildren = {
+  AuthenticatedLeitungLeitungRoute: AuthenticatedLeitungLeitungRoute,
+}
+
+const AuthenticatedLeitungRouteWithChildren =
+  AuthenticatedLeitungRoute._addFileChildren(AuthenticatedLeitungRouteChildren)
+
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedDevRoute: typeof AuthenticatedDevRouteWithChildren
+  AuthenticatedLeitungRoute: typeof AuthenticatedLeitungRouteWithChildren
+  AuthenticatedBerichteRoute: typeof AuthenticatedBerichteRoute
+  AuthenticatedEinstellungenRoute: typeof AuthenticatedEinstellungenRoute
+  AuthenticatedLinienRoute: typeof AuthenticatedLinienRoute
   AuthenticatedMaschinenRoute: typeof AuthenticatedMaschinenRoute
+  AuthenticatedNachrichtenRoute: typeof AuthenticatedNachrichtenRoute
+  AuthenticatedSchichtplanRoute: typeof AuthenticatedSchichtplanRoute
+  AuthenticatedStatistikRoute: typeof AuthenticatedStatistikRoute
   AuthenticatedStoerungRoute: typeof AuthenticatedStoerungRoute
   AuthenticatedZeitRoute: typeof AuthenticatedZeitRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedDevRoute: AuthenticatedDevRouteWithChildren,
+  AuthenticatedLeitungRoute: AuthenticatedLeitungRouteWithChildren,
+  AuthenticatedBerichteRoute: AuthenticatedBerichteRoute,
+  AuthenticatedEinstellungenRoute: AuthenticatedEinstellungenRoute,
+  AuthenticatedLinienRoute: AuthenticatedLinienRoute,
   AuthenticatedMaschinenRoute: AuthenticatedMaschinenRoute,
+  AuthenticatedNachrichtenRoute: AuthenticatedNachrichtenRoute,
+  AuthenticatedSchichtplanRoute: AuthenticatedSchichtplanRoute,
+  AuthenticatedStatistikRoute: AuthenticatedStatistikRoute,
   AuthenticatedStoerungRoute: AuthenticatedStoerungRoute,
   AuthenticatedZeitRoute: AuthenticatedZeitRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
@@ -306,13 +409,7 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
-  BerichteRoute: BerichteRoute,
-  EinstellungenRoute: EinstellungenRoute,
-  LinienRoute: LinienRoute,
-  NachrichtenRoute: NachrichtenRoute,
   ResetPasswordRoute: ResetPasswordRoute,
-  SchichtplanRoute: SchichtplanRoute,
-  StatistikRoute: StatistikRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

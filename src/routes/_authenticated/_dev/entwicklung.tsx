@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Database, ShieldCheck, Users, Wrench } from "lucide-react";
+import { Database as DatabaseIcon, ShieldCheck, Users, Wrench } from "lucide-react";
 import { AppShell, Card, meta } from "@/components/AppShell";
 import { useAccess } from "@/lib/access";
 import { teamOptions } from "@/lib/data";
@@ -78,7 +78,7 @@ function Entwicklung() {
     <AppShell title="Entwickler" icon={Wrench}>
       <Card className="p-3 text-sm">
         <p className="mb-1 flex items-center gap-2 font-semibold">
-          <Database className="h-5 w-5" /> Server & Datenbank
+          <DatabaseIcon className="h-5 w-5" /> Server & Datenbank
         </p>
         <p className={server.data?.ok ? "text-success" : "text-destructive"}>
           {server.data?.ok ? `● Verbunden (${server.data.ms} ms)` : "● Nicht erreichbar"}
