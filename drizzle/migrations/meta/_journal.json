@@ -8,6 +8,13 @@
       "when": 1793801223339,
       "tag": "0000_schichtzeit_grundstruktur",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793975443006,
+      "tag": "0001_machines_edit_nur_zugewiesene_oder_leitung",
+      "breakpoints": true
     }
   ]
 }
