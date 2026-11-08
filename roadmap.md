@@ -7,7 +7,7 @@
 - [x] Zentrale Datenbank mit allen Bereichen: Profile, Rollen, Zeiterfassung, Pausen, Schichtplan, Maschinen, Störungen, Nachrichten, Berichte, Zuschlag-Einstellungen
 
 ## In Arbeit
-- [ ] Eigentümerzugriff prüfen und fehlende Bedienmöglichkeiten beheben; angemeldet testen
+- [x] Eigentümerzugriff geprüft: alle drei Rollen vorhanden, Verwaltungsseiten erreichbar; Einstellungen gespeichert und nach Neuladen bestätigt
 - [x] Startfehler behoben, Anmeldeseite läuft
 - [ ] Nach erster Anmeldung durch Korbinian: alle Bildschirme angemeldet durchtesten
 - [ ] Grundstruktur in der App verdrahten: Anmeldebildschirm, Rollen (Mitarbeiter / Schichtleitung / Entwickler), drei Dashboards, Zeiterfassung die wirklich speichert
