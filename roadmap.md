@@ -26,3 +26,5 @@
 ## Nicht möglich hier
 - Native iPhone-/Android-App, TestFlight, App Store
 - Apple-Zertifikate und App-Signierung (nur für native Apps nötig)
+- [ ] Zugang nur per Einladungslink vom Admin
+- [ ] Design farbiger machen

@@ -33,13 +33,13 @@ export const Route = createFileRoute("/_authenticated/")({
 
 const tiles = [
   { to: "/zeit", label: "Zeiterfassung", icon: Timer, cls: "bg-primary glow" },
-  { to: "/schichtplan", label: "Schichtplan", icon: CalendarDays, cls: "bg-card" },
-  { to: "/maschinen", label: "Maschinen", icon: Users, cls: "bg-card" },
+  { to: "/schichtplan", label: "Schichtplan", icon: CalendarDays, cls: "bg-early/20 border-early/60 text-early" },
+  { to: "/maschinen", label: "Maschinen", icon: Users, cls: "bg-late/20 border-late/60 text-late" },
   { to: "/stoerung", label: "Störung melden", icon: AlertTriangle, cls: "bg-destructive" },
-  { to: "/linien", label: "Linienübersicht", icon: Layers, cls: "bg-card" },
-  { to: "/statistik", label: "Statistik", icon: BarChart3, cls: "bg-card" },
-  { to: "/nachrichten", label: "Nachrichten", icon: Mail, cls: "bg-card" },
-  { to: "/berichte", label: "Berichte", icon: FileText, cls: "bg-card" },
+  { to: "/linien", label: "Linienübersicht", icon: Layers, cls: "bg-warning/15 border-warning/60 text-warning" },
+  { to: "/statistik", label: "Statistik", icon: BarChart3, cls: "bg-night/20 border-night/60 text-night" },
+  { to: "/nachrichten", label: "Nachrichten", icon: Mail, cls: "bg-success/15 border-success/60 text-success" },
+  { to: "/berichte", label: "Berichte", icon: FileText, cls: "bg-accent border-primary/60 text-primary" },
 ] as const;
 
 function greeting() {

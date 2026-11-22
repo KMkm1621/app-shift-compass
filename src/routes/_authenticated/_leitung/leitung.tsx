@@ -16,6 +16,7 @@ import {
 import type { Fault } from "@/lib/data";
 import { DAY, DEFAULT_ZUSCHLAEGE, dayStart, fmtHMin, fmtTime, summarise, weekStart } from "@/lib/time";
 import { supabase } from "@/integrations/supabase/client";
+import { Invites } from "@/components/Invites";
 
 export const Route = createFileRoute("/_authenticated/_leitung/leitung")({
   head: () => meta("Leitung – SchichtZeit", "Mitarbeiter, Maschinen, Störungen und Notizen im Blick."),
@@ -104,6 +105,7 @@ function Leitung() {
 
   return (
     <AppShell title="Leitung" icon={ShieldCheck}>
+      <Invites />
       <Card className="p-3">
         <p className="mb-2 flex items-center gap-2 text-sm font-semibold">
           <Users className="h-5 w-5" /> Mitarbeiter heute

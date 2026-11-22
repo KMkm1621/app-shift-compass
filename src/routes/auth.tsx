@@ -15,7 +15,8 @@ const field =
 
 function Auth() {
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"login" | "signup">("login");
+  const invite = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("einladung") : null;
+  const [mode, setMode] = useState<"login" | "signup">(invite ? "signup" : "login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -34,11 +35,11 @@ function Auth() {
           email: email.trim(),
           password,
           options: {
-            data: { display_name: name.trim() },
+            data: { display_name: name.trim(), invite: invite ?? "" },
             emailRedirectTo: window.location.origin,
           },
         });
-        if (error) throw error;
+        if (error) throw new Error(error.message.includes("Database error") ? "Der Einladungslink ist ungültig, abgelaufen oder schon benutzt." : error.message);
         if (data.session) {
           await navigate({ to: "/", replace: true });
           return;
@@ -149,7 +150,7 @@ function Auth() {
         </button>
 
         <div className="flex items-center justify-between text-sm">
-          <button
+          {invite && (<button
             type="button"
             onClick={() => {
               setMode(mode === "signup" ? "login" : "signup");
@@ -158,8 +159,8 @@ function Auth() {
             }}
             className="underline"
           >
-            {mode === "signup" ? "Schon ein Konto? Anmelden" : "Neu hier? Konto anlegen"}
-          </button>
+            {mode === "signup" ? "Schon ein Konto? Anmelden" : "Konto anlegen"}
+          </button>)}
           {mode === "login" && (
             <button type="button" onClick={forgot} disabled={busy || !email} className="underline">
               Passwort vergessen
@@ -169,7 +170,7 @@ function Auth() {
       </form>
 
       <p className="mt-4 text-center text-xs text-muted-foreground">
-        Das erste Konto bekommt automatisch die Entwicklerrolle.
+        Neue Konten nur mit Einladungslink der Schichtleitung.
       </p>
     </div>
   );

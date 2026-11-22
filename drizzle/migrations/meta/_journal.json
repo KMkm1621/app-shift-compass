@@ -15,6 +15,13 @@
       "when": 1793975443006,
       "tag": "0001_machines_edit_nur_zugewiesene_oder_leitung",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795373998045,
+      "tag": "0002_nur_mit_einladungslink",
+      "breakpoints": true
     }
   ]
 }
