@@ -32,7 +32,7 @@ Arbeitszeit: ${fmtHMin(sum.worked)}
 Überstunden: ${fmtHMin(sum.overtime)}
 Nachtstunden: ${fmtHMin(sum.night)}
 Nachtzuschlag: ${fmtEuro(sum.nightEuro)}
-Überstundenzuschlag: ${fmtEuro(sum.overtimeEuro)}
+Überstundenzuschlag: ${fmtEuro(sum.overtimeEuro)}${sum.extras.map((x) => `\n${x.name}: ${fmtEuro(x.euro)}`).join("")}
 Zuschläge gesamt: ${fmtEuro(sum.totalEuro)}`;
 
   const send = useMutation({
@@ -89,6 +89,7 @@ Zuschläge gesamt: ${fmtEuro(sum.totalEuro)}`;
             ["Überstunden:", fmtHMin(sum.overtime)],
             [`Nachtzuschlag (${zus.nacht_pct} %):`, fmtEuro(sum.nightEuro)],
             [`Überstundenzuschlag (${zus.ueberstd_pct} %):`, fmtEuro(sum.overtimeEuro)],
+            ...sum.extras.map((x) => [`${x.name} (${x.pct} %):`, fmtEuro(x.euro)] as [string, string]),
             ["Zuschläge gesamt:", fmtEuro(sum.totalEuro)],
           ].map(([a, b]) => (
             <div key={a} className="flex justify-between py-1">

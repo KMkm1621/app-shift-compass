@@ -23,7 +23,7 @@ import {
   teamOptions,
   zuschlaegeOptions,
 } from "@/lib/data";
-import { fmtHMin, summarise } from "@/lib/time";
+import { DEFAULT_ZUSCHLAEGE, fmtHMin, summarise } from "@/lib/time";
 import { useQuery } from "@tanstack/react-query";
 
 export const Route = createFileRoute("/_authenticated/")({
@@ -60,15 +60,7 @@ function Index() {
   const { data: team } = useQuery(teamOptions);
 
   const open = work?.open ?? null;
-  const summary = summarise(work?.entries ?? [], work?.breaks ?? [], now, zuschlaege ?? {
-    nacht_pct: 25,
-    ueberstd_pct: 25,
-    nacht_von: "22:00",
-    nacht_bis: "06:00",
-    tag_soll_stunden: 8,
-    woche_soll_stunden: 40,
-    stunden_lohn: 18.5,
-  });
+  const summary = summarise(work?.entries ?? [], work?.breaks ?? [], now, zuschlaege ?? DEFAULT_ZUSCHLAEGE);
 
   const today = new Date().toISOString().slice(0, 10);
   const mine = (team ?? []).find((p) => p.id === access?.userId);

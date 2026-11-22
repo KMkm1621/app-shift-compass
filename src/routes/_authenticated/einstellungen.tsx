@@ -143,6 +143,49 @@ function Einstellungen() {
             <input className={`${field} mt-1`} type="number" step="0.01" disabled={!canEdit} value={zusch.stunden_lohn} onChange={(e) => setZusch({ ...zusch, stunden_lohn: Number(e.target.value) })} />
           </label>
         </div>
+        <p className="mt-3 text-sm font-semibold">Weitere Zuschläge</p>
+        <p className="text-xs text-muted-foreground">Tage antippen. „von“ gleich „bis“ heißt ganzer Tag. 0 % = aus.</p>
+        {(zusch.extra ?? []).map((x, i) => {
+          const set = (patch: Partial<ExtraZuschlag>) =>
+            setZusch({ ...zusch, extra: zusch.extra.map((y, j) => (j === i ? { ...y, ...patch } : y)) });
+          return (
+            <div key={x.id} className="mt-2 space-y-2 rounded-lg border border-primary/40 bg-accent/40 p-2 text-xs">
+              <div className="flex gap-2">
+                <input className={`${field} flex-1`} disabled={!canEdit} value={x.name} onChange={(e) => set({ name: e.target.value })} aria-label="Name" />
+                <input className={`${field} w-20`} type="number" disabled={!canEdit} value={x.pct} onChange={(e) => set({ pct: Number(e.target.value) })} aria-label="Prozent" />
+                <span className="self-center">%</span>
+                {canEdit && (
+                  <button aria-label="Zuschlag entfernen" onClick={() => setZusch({ ...zusch, extra: zusch.extra.filter((_, j) => j !== i) })} className="rounded-full border p-2">
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"].map((d, n) => {
+                  const on = x.tage.includes(n);
+                  return (
+                    <button key={d} disabled={!canEdit} onClick={() => set({ tage: on ? x.tage.filter((t) => t !== n) : [...x.tage, n] })}
+                      className={`rounded-full px-2.5 py-1 ${on ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"}`}>
+                      {d}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <label>von<input className={`${field} mt-1`} type="time" disabled={!canEdit} value={x.von} onChange={(e) => set({ von: e.target.value })} /></label>
+                <label>bis<input className={`${field} mt-1`} type="time" disabled={!canEdit} value={x.bis} onChange={(e) => set({ bis: e.target.value })} /></label>
+              </div>
+            </div>
+          );
+        })}
+        {canEdit && (
+          <button
+            onClick={() => setZusch({ ...zusch, extra: [...(zusch.extra ?? []), { id: crypto.randomUUID(), name: "Neuer Zuschlag", pct: 10, tage: [1, 2, 3, 4, 5], von: "00:00", bis: "00:00" }] })}
+            className="mt-2 flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-primary py-2 text-sm text-primary"
+          >
+            <Plus className="h-4 w-4" /> Zuschlag hinzufügen
+          </button>
+        )}
         {canEdit && (
           <button onClick={() => saveZusch.mutate()} disabled={saveZusch.isPending} className="mt-2 w-full rounded-lg bg-primary py-2 text-sm font-semibold disabled:opacity-60">
             Zuschläge speichern
