@@ -12,13 +12,15 @@ import {
   Info,
   ChevronRight,
   LogOut,
+  Plus,
+  Trash2,
 } from "lucide-react";
 import { AppShell, Card, meta } from "@/components/AppShell";
 import { useAccess } from "@/lib/access";
 import { performSignOut } from "@/lib/sign-out";
 import { useNavigate } from "@tanstack/react-router";
 import { schichtzeitenOptions, zuschlaegeOptions } from "@/lib/data";
-import { DEFAULT_SHIFTZEITEN, DEFAULT_ZUSCHLAEGE } from "@/lib/time";
+import { DEFAULT_SHIFTZEITEN, DEFAULT_ZUSCHLAEGE, type ExtraZuschlag } from "@/lib/time";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/einstellungen")({
