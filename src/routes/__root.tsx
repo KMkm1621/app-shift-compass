@@ -117,6 +117,33 @@ function RootComponent() {
   const router = useRouter();
 
   useEffect(() => {
+    // Nach einem Update kann der Browser noch alte Dateien geladen haben.
+    // Dann einmal automatisch neu laden, statt einen leeren Bildschirm zu zeigen.
+    const isStaleChunk = (msg: string) =>
+      msg.includes("Importing a module script failed") ||
+      msg.includes("Failed to fetch dynamically imported module");
+    const onError = (e: ErrorEvent) => {
+      if (!isStaleChunk(e.message ?? "")) return;
+      if (sessionStorage.getItem("schichtzeit-chunk-reload")) return;
+      sessionStorage.setItem("schichtzeit-chunk-reload", "1");
+      window.location.reload();
+    };
+    const onRejection = (e: PromiseRejectionEvent) => {
+      const msg = e.reason instanceof Error ? e.reason.message : String(e.reason);
+      if (!isStaleChunk(msg)) return;
+      if (sessionStorage.getItem("schichtzeit-chunk-reload")) return;
+      sessionStorage.setItem("schichtzeit-chunk-reload", "1");
+      window.location.reload();
+    };
+    window.addEventListener("error", onError);
+    window.addEventListener("unhandledrejection", onRejection);
+    return () => {
+      window.removeEventListener("error", onError);
+      window.removeEventListener("unhandledrejection", onRejection);
+    };
+  }, []);
+
+  useEffect(() => {
     // One listener for the whole app: keeps the header and every cached screen
     // in step with the session. Filtered so the hourly token refresh and the
     // initial-session event do not refetch everything, and a sign-out does not
