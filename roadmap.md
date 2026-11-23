@@ -26,5 +26,7 @@
 ## Nicht möglich hier
 - Native iPhone-/Android-App, TestFlight, App Store
 - Apple-Zertifikate und App-Signierung (nur für native Apps nötig)
-- [ ] Zugang nur per Einladungslink vom Admin
-- [ ] Design farbiger machen
+- [x] Zugang nur per Einladungslink vom Admin
+- [x] Design farbiger machen
+- [x] Mehrere Zuschlagsfelder (frei definierbare Zuschläge)
+- [x] Feiertagsfeld: Zuschläge für genaue Feiertags-Datumswerte (mit Test geprüft)

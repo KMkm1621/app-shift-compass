@@ -12,8 +12,8 @@ export type Zuschlaege = {
   extra: ExtraZuschlag[];
 };
 
-/** tage: 0 = Sonntag … 6 = Samstag. von = bis bedeutet ganzer Tag. */
-export type ExtraZuschlag = { id: string; name: string; pct: number; tage: number[]; von: string; bis: string };
+/** tage: 0 = Sonntag … 6 = Samstag. von = bis bedeutet ganzer Tag. daten: genaue Tage (z. B. Feiertage) als "JJJJ-MM-TT". */
+export type ExtraZuschlag = { id: string; name: string; pct: number; tage: number[]; von: string; bis: string; daten?: string[] };
 
 export const DEFAULT_ZUSCHLAEGE: Zuschlaege = {
   nacht_pct: 25,
@@ -97,6 +97,22 @@ export function windowMinutes(start: number, end: number, tage: number[], von: s
   return total;
 }
 
+/** Minuten von [start,end], die auf einen der genauen Tage fallen (Feiertage, "JJJJ-MM-TT"). */
+export function dateMinutes(start: number, end: number, daten: string[]) {
+  if (end <= start || daten.length === 0) return 0;
+  let total = 0;
+  for (const iso of daten) {
+    const d = new Date(`${iso}T00:00:00`);
+    if (Number.isNaN(d.getTime())) continue;
+    const dayS = d.getTime();
+    const dayE = dayS + DAY;
+    const s = Math.max(start, dayS);
+    const e = Math.min(end, dayE);
+    if (e > s) total += (e - s) / 60_000;
+  }
+  return total;
+}
+
 /** Worked minutes of one entry, minus its breaks. */
 export function workedMinutes(entry: Entry, breaks: Break[], now: number) {
   const start = new Date(entry.starts_at).getTime();
@@ -138,7 +154,9 @@ export function summarise(
 ): Summary {
   let worked = 0;
   let night = 0;
-  const list = (s.extra ?? []).filter((x) => x.pct > 0 && x.tage.length > 0);
+  const list = (s.extra ?? []).filter(
+    (x) => x.pct > 0 && (x.tage.length > 0 || (x.daten?.length ?? 0) > 0),
+  );
   const extraMin = list.map(() => 0);
   for (const e of entries) {
     const start = new Date(e.starts_at).getTime();
@@ -146,7 +164,10 @@ export function summarise(
     worked += workedMinutes(e, breaks.filter((b) => b.entry_id === e.id), now);
     night += nightMinutes(start, end, s.nacht_von, s.nacht_bis);
     list.forEach((x, i) => {
-      extraMin[i] = (extraMin[i] ?? 0) + windowMinutes(start, end, x.tage, x.von, x.bis);
+      extraMin[i] =
+        (extraMin[i] ?? 0) +
+        windowMinutes(start, end, x.tage, x.von, x.bis) +
+        dateMinutes(start, end, x.daten ?? []);
     });
   }
   const extras = list.map((x, i) => {

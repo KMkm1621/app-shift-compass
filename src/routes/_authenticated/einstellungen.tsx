@@ -42,6 +42,7 @@ function Einstellungen() {
   const [zeiten, setZeiten] = useState(DEFAULT_SHIFTZEITEN);
   const [notif, setNotif] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
+  const [neuerFeiertag, setNeuerFeiertag] = useState<Record<string, string>>({});
 
   useEffect(() => setZusch(z ?? DEFAULT_ZUSCHLAEGE), [z]);
   useEffect(() => setZeiten(sz ?? DEFAULT_SHIFTZEITEN), [sz]);
@@ -177,16 +178,64 @@ function Einstellungen() {
                 <label>von<input className={`${field} mt-1`} type="time" disabled={!canEdit} value={x.von} onChange={(e) => set({ von: e.target.value })} /></label>
                 <label>bis<input className={`${field} mt-1`} type="time" disabled={!canEdit} value={x.bis} onChange={(e) => set({ bis: e.target.value })} /></label>
               </div>
+              <div>
+                <p className="font-semibold">Feiertage (genaue Tage)</p>
+                <p className="text-muted-foreground">An diesen Tagen gilt der Zuschlag den ganzen Tag.</p>
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {(x.daten ?? []).map((iso) => (
+                    <button
+                      key={iso}
+                      disabled={!canEdit}
+                      aria-label={`Feiertag ${iso} entfernen`}
+                      onClick={() => set({ daten: (x.daten ?? []).filter((d) => d !== iso) })}
+                      className="rounded-full bg-secondary px-2.5 py-1"
+                    >
+                      {new Date(`${iso}T00:00:00`).toLocaleDateString("de-DE")} ✕
+                    </button>
+                  ))}
+                  {(x.daten ?? []).length === 0 && <span className="text-muted-foreground">Noch keine Feiertage eingetragen.</span>}
+                </div>
+                {canEdit && (
+                  <div className="mt-1 flex gap-2">
+                    <input
+                      className={`${field} flex-1`}
+                      type="date"
+                      aria-label="Feiertag wählen"
+                      value={neuerFeiertag[x.id] ?? ""}
+                      onChange={(e) => setNeuerFeiertag({ ...neuerFeiertag, [x.id]: e.target.value })}
+                    />
+                    <button
+                      onClick={() => {
+                        const iso = neuerFeiertag[x.id];
+                        if (!iso || (x.daten ?? []).includes(iso)) return;
+                        set({ daten: [...(x.daten ?? []), iso].sort() });
+                        setNeuerFeiertag({ ...neuerFeiertag, [x.id]: "" });
+                      }}
+                      className="rounded-lg bg-primary px-3 text-primary-foreground"
+                    >
+                      <Plus className="h-4 w-4" />
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           );
         })}
         {canEdit && (
-          <button
-            onClick={() => setZusch({ ...zusch, extra: [...(zusch.extra ?? []), { id: crypto.randomUUID(), name: "Neuer Zuschlag", pct: 10, tage: [1, 2, 3, 4, 5], von: "00:00", bis: "00:00" }] })}
-            className="mt-2 flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-primary py-2 text-sm text-primary"
-          >
-            <Plus className="h-4 w-4" /> Zuschlag hinzufügen
-          </button>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button
+              onClick={() => setZusch({ ...zusch, extra: [...(zusch.extra ?? []), { id: crypto.randomUUID(), name: "Neuer Zuschlag", pct: 10, tage: [1, 2, 3, 4, 5], von: "00:00", bis: "00:00", daten: [] }] })}
+              className="flex items-center justify-center gap-1 rounded-lg border border-dashed border-primary py-2 text-sm text-primary"
+            >
+              <Plus className="h-4 w-4" /> Zuschlag hinzufügen
+            </button>
+            <button
+              onClick={() => setZusch({ ...zusch, extra: [...(zusch.extra ?? []), { id: crypto.randomUUID(), name: "Feiertagszuschlag", pct: 100, tage: [], von: "00:00", bis: "00:00", daten: [] }] })}
+              className="flex items-center justify-center gap-1 rounded-lg border border-dashed border-primary py-2 text-sm text-primary"
+            >
+              <Plus className="h-4 w-4" /> Feiertagszuschlag
+            </button>
+          </div>
         )}
         {canEdit && (
           <button onClick={() => saveZusch.mutate()} disabled={saveZusch.isPending} className="mt-2 w-full rounded-lg bg-primary py-2 text-sm font-semibold disabled:opacity-60">
