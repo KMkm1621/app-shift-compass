@@ -32,8 +32,11 @@ Arbeitszeit: ${fmtHMin(sum.worked)}
 Überstunden: ${fmtHMin(sum.overtime)}
 Nachtstunden: ${fmtHMin(sum.night)}
 Nachtzuschlag: ${fmtEuro(sum.nightEuro)}
-Überstundenzuschlag: ${fmtEuro(sum.overtimeEuro)}${sum.extras.map((x) => `\n${x.name}: ${fmtEuro(x.euro)}`).join("")}
-Zuschläge gesamt: ${fmtEuro(sum.totalEuro)}`;
+Überstundenzuschlag: ${fmtEuro(sum.overtimeEuro)}${sum.extras.map((x) => `\n${x.name}: ${fmtEuro(x.euro)} brutto; Steuerabzug (Schätzung, ${x.taxPct} %): ${fmtEuro(x.taxEuro)}; nach Abzug: ${fmtEuro(x.netEuro)}`).join("")}
+Zuschläge gesamt (brutto): ${fmtEuro(sum.totalEuro)}
+Steuerabzug (Schätzung): ${fmtEuro(sum.taxEuro)}
+Zuschläge nach manuellem Abzug: ${fmtEuro(sum.netEuro)}
+Keine Lohnabrechnung; keine Prüfung gesetzlicher Steuerfreiheit oder Sozialabgaben.`;
 
   const send = useMutation({
     mutationFn: async () => {
@@ -55,6 +58,9 @@ Zuschläge gesamt: ${fmtEuro(sum.totalEuro)}`;
             nightEuro: sum.nightEuro,
             overtimeEuro: sum.overtimeEuro,
             totalEuro: sum.totalEuro,
+            extras: sum.extras,
+            taxEuro: sum.taxEuro,
+            netEuro: sum.netEuro,
           },
           sent_at: new Date().toISOString(),
         },
@@ -90,18 +96,21 @@ Zuschläge gesamt: ${fmtEuro(sum.totalEuro)}`;
             [`Nachtzuschlag (${zus.nacht_pct} %):`, fmtEuro(sum.nightEuro)],
             [`Überstundenzuschlag (${zus.ueberstd_pct} %):`, fmtEuro(sum.overtimeEuro)],
             ...sum.extras.map((x) => [`${x.name} (${x.pct} %):`, fmtEuro(x.euro)] as [string, string]),
-            ["Zuschläge gesamt:", fmtEuro(sum.totalEuro)],
+            ["Zuschläge gesamt (brutto):", fmtEuro(sum.totalEuro)],
+            ...sum.extras.filter((x) => x.taxPct > 0).map((x) => [`Steuerabzug ${x.name} (${x.taxPct} %, Schätzung):`, fmtEuro(x.taxEuro)] as [string, string]),
+            ["Steuerabzug gesamt (Schätzung):", fmtEuro(sum.taxEuro)],
           ].map(([a, b]) => (
-            <div key={a} className="flex justify-between py-1">
-              <span>{a}</span>
-              <b>{b}</b>
+            <div key={a} className="flex justify-between gap-2 py-1">
+              <span className="min-w-0 break-words">{a}</span>
+              <b className="shrink-0">{b}</b>
             </div>
           ))}
-          <div className="flex justify-between rounded bg-primary/20 px-2 py-1 font-bold">
-            <span>Gesamtvergütung (Zuschläge):</span>
-            <span>{fmtEuro(sum.totalEuro)}</span>
+          <div className="flex justify-between gap-2 rounded bg-primary/20 px-2 py-1 font-bold">
+            <span>Zuschläge nach manuellem Abzug:</span>
+            <span className="shrink-0">{fmtEuro(sum.netEuro)}</span>
           </div>
         </div>
+        <p className="text-[10px]">Schätzung, keine Lohnabrechnung. Gesetzliche Steuerfreiheit und Sozialabgaben sind nicht geprüft.</p>
         <p className="ml-auto w-1/2 border-t border-paper-foreground/40 pt-1 text-center text-[10px]">
           Unterschrift Mitarbeiter
         </p>

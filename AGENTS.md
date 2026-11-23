@@ -8,3 +8,6 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Store optional manual tax percentages with each extra surcharge in existing settings JSON; keep gross totals unchanged and label deductions as estimates, not payroll or legal tax-exemption decisions.
+- Calculate extra surcharges from the union of weekday and dated local-time windows, subtracting pauses; this prevents duplicate holiday pay and supports overnight windows.

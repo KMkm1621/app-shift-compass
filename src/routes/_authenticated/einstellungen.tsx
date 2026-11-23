@@ -22,6 +22,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { schichtzeitenOptions, zuschlaegeOptions } from "@/lib/data";
 import { DEFAULT_SHIFTZEITEN, DEFAULT_ZUSCHLAEGE, type ExtraZuschlag } from "@/lib/time";
 import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/einstellungen")({
   head: () => meta("Einstellungen – SchichtZeit", "Zuschläge, Schichtzeiten und Mitarbeiter verwalten."),
@@ -60,6 +61,9 @@ function Einstellungen() {
 
   const saveZusch = useMutation({
     mutationFn: async () => {
+      if ((zusch.extra ?? []).some((x) => !Number.isFinite(x.steuer_pct ?? 0) || (x.steuer_pct ?? 0) < 0 || (x.steuer_pct ?? 0) > 100)) {
+        throw new Error("Der Steuerabzug muss zwischen 0 und 100 % liegen.");
+      }
       const { error } = await supabase
         .from("app_settings")
         .update({ value: zusch, updated_at: new Date().toISOString() })
@@ -175,12 +179,16 @@ function Einstellungen() {
                 })}
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <label>von<input className={`${field} mt-1`} type="time" disabled={!canEdit} value={x.von} onChange={(e) => set({ von: e.target.value })} /></label>
-                <label>bis<input className={`${field} mt-1`} type="time" disabled={!canEdit} value={x.bis} onChange={(e) => set({ bis: e.target.value })} /></label>
+                 <label>von<input aria-label={`Zuschlagsbeginn ${x.name}`} className={`${field} mt-1`} type="time" disabled={!canEdit} value={x.von} onChange={(e) => set({ von: e.target.value })} /></label>
+                 <label>bis<input aria-label={`Zuschlagsende ${x.name}`} className={`${field} mt-1`} type="time" disabled={!canEdit} value={x.bis} onChange={(e) => set({ bis: e.target.value })} /></label>
               </div>
+               <label className="block">Steuerabzug (Schätzung) %
+                 <input aria-label={`Steuerabzug ${x.name}`} className={`${field} mt-1`} type="number" min="0" max="100" step="0.1" disabled={!canEdit} value={x.steuer_pct ?? 0} onChange={(e) => set({ steuer_pct: Number(e.target.value) })} />
+               </label>
+               <p className="text-muted-foreground">Manueller Abzug nur von diesem Zuschlag, keine Lohnabrechnung. 0 % bestätigt keine gesetzliche Steuerfreiheit.</p>
               <div>
                 <p className="font-semibold">Feiertage (genaue Tage)</p>
-                <p className="text-muted-foreground">An diesen Tagen gilt der Zuschlag den ganzen Tag.</p>
+                 <p className="text-muted-foreground">Es gilt die Zeit von oben, auch über Mitternacht. Gleiche Uhrzeiten bedeuten ganzer Tag.</p>
                 <div className="mt-1 flex flex-wrap gap-1">
                   {(x.daten ?? []).map((iso) => (
                     <button
@@ -238,9 +246,9 @@ function Einstellungen() {
           </div>
         )}
         {canEdit && (
-          <button onClick={() => saveZusch.mutate()} disabled={saveZusch.isPending} className="mt-2 w-full rounded-lg bg-primary py-2 text-sm font-semibold disabled:opacity-60">
+           <Button onClick={() => saveZusch.mutate()} disabled={saveZusch.isPending} className="mt-2 w-full text-sm font-semibold">
             Zuschläge speichern
-          </button>
+           </Button>
         )}
         {saveZusch.isError && <p className="mt-1 text-xs text-destructive">{String(saveZusch.error.message)}</p>}
       </Card>

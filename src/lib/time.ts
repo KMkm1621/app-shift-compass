@@ -13,7 +13,7 @@ export type Zuschlaege = {
 };
 
 /** tage: 0 = Sonntag … 6 = Samstag. von = bis bedeutet ganzer Tag. daten: genaue Tage (z. B. Feiertage) als "JJJJ-MM-TT". */
-export type ExtraZuschlag = { id: string; name: string; pct: number; tage: number[]; von: string; bis: string; daten?: string[] };
+export type ExtraZuschlag = { id: string; name: string; pct: number; tage: number[]; von: string; bis: string; daten?: string[]; steuer_pct?: number };
 
 export const DEFAULT_ZUSCHLAEGE: Zuschlaege = {
   nacht_pct: 25,
@@ -98,19 +98,42 @@ export function windowMinutes(start: number, end: number, tage: number[], von: s
 }
 
 /** Minuten von [start,end], die auf einen der genauen Tage fallen (Feiertage, "JJJJ-MM-TT"). */
-export function dateMinutes(start: number, end: number, daten: string[]) {
-  if (end <= start || daten.length === 0) return 0;
+export function dateMinutes(start: number, end: number, daten: string[], von = "00:00", bis = "00:00") {
+  return extraMinutes(start, end, { id: "dates", name: "", pct: 0, tage: [], daten, von, bis });
+}
+
+/** Union of weekday/date windows; pauses and overlapping windows count only once. */
+export function extraMinutes(start: number, end: number, x: ExtraZuschlag, pauses: Break[] = [], now = end) {
+  if (end <= start) return 0;
+  const dates = new Set(x.daten ?? []);
   let total = 0;
-  for (const iso of daten) {
-    const d = new Date(`${iso}T00:00:00`);
-    if (Number.isNaN(d.getTime())) continue;
-    const dayS = d.getTime();
-    const dayE = dayS + DAY;
-    const s = Math.max(start, dayS);
-    const e = Math.min(end, dayE);
-    if (e > s) total += (e - s) / 60_000;
+  const day = new Date(start);
+  day.setHours(0, 0, 0, 0);
+  day.setDate(day.getDate() - 1);
+  while (day.getTime() < end) {
+    const iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+    if (x.tage.includes(day.getDay()) || dates.has(iso)) {
+      const from = new Date(day);
+      const to = new Date(day);
+      const [fh = 0, fm = 0] = x.von.split(":").map(Number);
+      const [th = 0, tm = 0] = x.bis.split(":").map(Number);
+      from.setHours(fh, fm, 0, 0);
+      if (x.bis <= x.von) to.setDate(to.getDate() + 1);
+      to.setHours(th, tm, 0, 0);
+      const s = Math.max(start, from.getTime());
+      const e = Math.min(end, to.getTime());
+      if (e > s) {
+        let cursor = s;
+        for (const [bs, be] of pauses.map((b) => [Math.max(s, new Date(b.starts_at).getTime()), Math.min(e, b.ends_at ? new Date(b.ends_at).getTime() : now)] as const).filter(([bs, be]) => be > bs).sort((a, b) => a[0] - b[0])) {
+          total += Math.max(0, bs - cursor);
+          cursor = Math.max(cursor, be);
+        }
+        total += Math.max(0, e - cursor);
+      }
+    }
+    day.setDate(day.getDate() + 1);
   }
-  return total;
+  return total / 60_000;
 }
 
 /** Worked minutes of one entry, minus its breaks. */
@@ -141,8 +164,10 @@ export type Summary = {
   overtime: number;
   nightEuro: number;
   overtimeEuro: number;
-  extras: { name: string; pct: number; minutes: number; euro: number }[];
+  extras: { name: string; pct: number; minutes: number; euro: number; taxPct: number; taxEuro: number; netEuro: number }[];
   extraEuro: number;
+  taxEuro: number;
+  netEuro: number;
   totalEuro: number;
 };
 
@@ -166,19 +191,23 @@ export function summarise(
     list.forEach((x, i) => {
       extraMin[i] =
         (extraMin[i] ?? 0) +
-        windowMinutes(start, end, x.tage, x.von, x.bis) +
-        dateMinutes(start, end, x.daten ?? []);
+        extraMinutes(start, end, x, breaks.filter((b) => b.entry_id === e.id), now);
     });
   }
   const extras = list.map((x, i) => {
     const minutes = extraMin[i] ?? 0;
-    return { name: x.name, pct: x.pct, minutes, euro: (minutes / 60) * s.stunden_lohn * (x.pct / 100) };
+    const euro = (minutes / 60) * s.stunden_lohn * (x.pct / 100);
+    const taxPct = Number.isFinite(x.steuer_pct) ? Math.min(100, Math.max(0, x.steuer_pct ?? 0)) : 0;
+    const taxEuro = euro * taxPct / 100;
+    return { name: x.name, pct: x.pct, minutes, euro, taxPct, taxEuro, netEuro: euro - taxEuro };
   });
   const extraEuro = extras.reduce((a, x) => a + x.euro, 0);
   const overtime = Math.max(0, worked - s.tag_soll_stunden * 60);
   const nightEuro = (night / 60) * s.stunden_lohn * (s.nacht_pct / 100);
   const overtimeEuro = (overtime / 60) * s.stunden_lohn * (s.ueberstd_pct / 100);
-  return { worked, night, overtime, nightEuro, overtimeEuro, extras, extraEuro, totalEuro: nightEuro + overtimeEuro + extraEuro };
+  const totalEuro = nightEuro + overtimeEuro + extraEuro;
+  const taxEuro = extras.reduce((a, x) => a + x.taxEuro, 0);
+  return { worked, night, overtime, nightEuro, overtimeEuro, extras, extraEuro, totalEuro, taxEuro, netEuro: totalEuro - taxEuro };
 }
 
 export const fmtHM = (min: number) => {
