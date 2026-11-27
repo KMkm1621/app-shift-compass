@@ -53,7 +53,7 @@ export function AppShell({
           <h1 className="text-xl font-bold">{title}</h1>
         </header>
       )}
-      <main className="flex-1 space-y-3 px-4 pb-24">{children}</main>
+      <main className="flex-1 space-y-5 px-5 pb-28">{children}</main>
       <nav className="fixed inset-x-0 bottom-0 border-t bg-background/95 backdrop-blur">
         <div className="mx-auto grid max-w-md grid-cols-5">
           {tabs.map(({ to, label, icon: I }) => (
@@ -75,7 +75,7 @@ export function AppShell({
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-xl border bg-card ${className}`}>{children}</div>;
+  return <div className={`rounded-2xl border bg-card/80 backdrop-blur-md shadow-lg ${className}`}>{children}</div>;
 }
 
 export function Segmented({
