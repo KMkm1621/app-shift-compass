@@ -17,6 +17,8 @@ import type { Fault } from "@/lib/data";
 import { DAY, DEFAULT_ZUSCHLAEGE, dayStart, fmtHMin, fmtTime, summarise, weekStart } from "@/lib/time";
 import { supabase } from "@/integrations/supabase/client";
 import { Invites } from "@/components/Invites";
+import { Button } from "@/components/ui/button";
+import { changeUserRole, ROLE_LABELS, type Role } from "@/lib/roles";
 
 export const Route = createFileRoute("/_authenticated/_leitung/leitung")({
   head: () => meta("Leitung – SchichtZeit", "Mitarbeiter, Maschinen, Störungen und Notizen im Blick."),
@@ -46,6 +48,15 @@ function Leitung() {
   const { data: plan = [] } = useQuery(teamAssignmentsOptions(weekStart(Date.now()), 7));
   const [note, setNote] = useState("");
   const [who, setWho] = useState("");
+  const grantRole = useMutation({
+    mutationFn: changeUserRole,
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["team"] }),
+        queryClient.invalidateQueries({ queryKey: ["access"] }),
+      ]);
+    },
+  });
 
   const byPerson = useMemo(() => {
     const map = new Map<string, { worked: number; overtime: number; open: boolean }>();
@@ -106,6 +117,25 @@ function Leitung() {
   return (
     <AppShell title="Leitung" icon={ShieldCheck}>
       <Invites />
+      <Card className="p-3">
+        <p className="mb-2 flex items-center gap-2 text-sm font-semibold"><ShieldCheck className="h-5 w-5" /> Rollen vergeben</p>
+        {team.map((person) => {
+          const developer = person.user_roles.some((r) => r.role === "entwicklung");
+          return <div key={person.id} className="space-y-2 border-t py-3 text-sm">
+            <div className="min-w-0"><b className="break-words">{person.display_name}</b><p className="text-xs text-muted-foreground">{person.user_roles.map((r) => ROLE_LABELS[r.role as Role]).join(" · ") || "Keine Rolle"}</p></div>
+            <div className="flex flex-wrap gap-2">{(["mitarbeiter", "schichtleitung"] as const).map((role) => {
+              const assigned = person.user_roles.some((r) => r.role === role);
+              return <Button key={role} size="sm" variant="outline" aria-label={`${ROLE_LABELS[role]} vergeben für ${person.display_name}`}
+                disabled={grantRole.isPending || assigned || (!access?.isDev && (developer || person.id === access?.userId))}
+                onClick={() => grantRole.mutate({ userId: person.id, role, enabled: true })}>
+                {ROLE_LABELS[role]} {developer && !access?.isDev ? "· Geschützt" : assigned ? "· Vergeben" : "+"}
+              </Button>;
+            })}</div>
+          </div>;
+        })}
+        {grantRole.isError && <p role="alert" className="text-xs text-destructive">{grantRole.error.message}</p>}
+        {grantRole.isSuccess && <p role="status" className="text-xs text-success">Rolle gespeichert.</p>}
+      </Card>
       <Card className="p-3">
         <p className="mb-2 flex items-center gap-2 text-sm font-semibold">
           <Users className="h-5 w-5" /> Mitarbeiter heute

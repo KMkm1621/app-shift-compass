@@ -10,18 +10,19 @@ export const ROLE_LABELS: Record<Role, string> = {
 };
 export const ROLE_PERMISSIONS: Record<Role, string[]> = {
   mitarbeiter: ["Eigene Arbeitszeiten und Berichte", "Störungen melden", "Zugewiesene Maschinen bearbeiten"],
-  schichtleitung: ["Schichten und Mitarbeiter verwalten", "Störungen bearbeiten", "Einstellungen und Berichte einsehen"],
+  schichtleitung: ["Schichten und Mitarbeiter verwalten", "Mitarbeiter- und Schichtleitungsrollen vergeben", "Störungen bearbeiten", "Einstellungen und Berichte einsehen"],
   entwicklung: ["Alle Leitungsbereiche", "Rollen hinzufügen und entfernen", "Entwickler- und Datenbankverwaltung"],
 };
 
 export async function changeUserRole(input: { userId: string; role: Role; enabled: boolean }) {
   // Revalidate identity and roles for each change; database RLS remains authoritative.
   const access = await getAccess();
-  if (!access.isDev) throw new Error("Nur die Entwicklung darf Rollen und Berechtigungen ändern.");
-  if (!input.enabled) {
+  const leadAssignment = access.roles.includes("schichtleitung") && input.enabled && input.role !== "entwicklung" && input.userId !== access.userId;
+  if (!access.isDev && !leadAssignment) throw new Error("Nur die Entwicklung darf diese Rollenänderung vornehmen.");
+  if (!input.enabled || !access.isDev) {
     const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", input.userId).eq("role", "entwicklung");
     if (error) throw new Error("Die Berechtigungen konnten nicht geprüft werden.");
-    if (data?.length) throw new Error("Einem Entwickler dürfen keine Rollen entzogen werden.");
+    if (data?.length) throw new Error(input.enabled ? "Schichtleiter dürfen Entwicklerkonten nicht verändern." : "Einem Entwickler dürfen keine Rollen entzogen werden.");
   }
   const result = input.enabled
     ? await supabase.from("user_roles").upsert(

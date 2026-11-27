@@ -8,7 +8,7 @@ import { changeUserRole } from "@/lib/roles";
 describe("Rollenvergabe", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    mocks.access.mockResolvedValue({ userId: "owner", isDev: true });
+    mocks.access.mockResolvedValue({ userId: "owner", isDev: true, roles: ["entwicklung"] });
     mocks.upsert.mockResolvedValue({ error: null });
     mocks.eq.mockReturnValue({ eq: mocks.eq, error: null });
     mocks.remove.mockReturnValue({ eq: mocks.eq });
@@ -40,5 +40,21 @@ describe("Rollenvergabe", () => {
   it("Entwicklung kann Rollen eines normalen Mitarbeiters entfernen", async () => {
     await changeUserRole({ userId: "worker", role: "schichtleitung", enabled: false });
     expect(mocks.remove).toHaveBeenCalledOnce();
+  });
+  it.each(["mitarbeiter", "schichtleitung"] as const)("Schichtleiter darf einem Mitarbeiter %s vergeben", async (role) => {
+    mocks.access.mockResolvedValue({ userId: "lead", isDev: false, roles: ["schichtleitung"] });
+    await changeUserRole({ userId: "worker", role, enabled: true });
+    expect(mocks.upsert).toHaveBeenCalledWith({ user_id: "worker", role }, { onConflict: "user_id,role", ignoreDuplicates: true });
+  });
+  it("Schichtleiter darf ein Entwicklerkonto auch durch Hinzufügen nicht verändern", async () => {
+    mocks.access.mockResolvedValue({ userId: "lead", isDev: false, roles: ["schichtleitung"] });
+    mocks.readEq.mockReturnValue({ eq: mocks.readEq, data: [{ role: "entwicklung" }], error: null });
+    await expect(changeUserRole({ userId: "owner", role: "mitarbeiter", enabled: true })).rejects.toThrow("Entwicklerkonten nicht verändern");
+    expect(mocks.upsert).not.toHaveBeenCalled();
+  });
+  it("Mitarbeiter darf anderen keine Rollen vergeben", async () => {
+    mocks.access.mockResolvedValue({ userId: "worker", isDev: false, roles: ["mitarbeiter"] });
+    await expect(changeUserRole({ userId: "other", role: "mitarbeiter", enabled: true })).rejects.toThrow("Nur die Entwicklung");
+    expect(mocks.upsert).not.toHaveBeenCalled();
   });
 });

@@ -142,7 +142,7 @@ function Entwicklung() {
         <p className="mb-2 flex items-center gap-2 text-sm font-semibold">
           <Users className="h-5 w-5" /> Rollen und Berechtigungen
         </p>
-        <p className="mb-3 text-xs text-muted-foreground">Rollenvergabe ausschließlich durch die Entwicklung. Schichtleitung und Mitarbeiter können Entwicklerrechte nicht ändern.</p>
+        <p className="mb-3 text-xs text-muted-foreground">Vollständige Rollenverwaltung durch die Entwicklung. Schichtleiter dürfen Mitarbeiter- und Schichtleitungsrollen vergeben. Vorhandene Entwicklerrollen und Verwaltungszugänge bleiben geschützt.</p>
         {team.map((p) => {
           const has = (r: string) => p.user_roles.some((x) => x.role === r);
           const self = p.id === access?.userId;
@@ -152,7 +152,7 @@ function Entwicklung() {
                 <b>{p.display_name}</b>
                 <Button variant="outline" size="sm"
                   onClick={() => toggleActive.mutate({ userId: p.id, active: !p.active })}
-                  disabled={self || toggleActive.isPending}
+                  disabled={self || has("entwicklung") || toggleActive.isPending}
                   className={`shrink-0 ${
                     p.active ? "text-success" : "text-destructive"
                   }`}

@@ -7,8 +7,12 @@
 - [x] Zentrale Datenbank mit allen Bereichen: Profile, Rollen, Zeiterfassung, Pausen, Schichtplan, Maschinen, Störungen, Nachrichten, Berichte, Zuschlag-Einstellungen
 
 ## In Arbeit
+- [x] Neue Mitarbeiter: Rollenauswahl in der Einladung gespeichert und nach Neuladen bestätigt; Registrierung übernimmt die geschützte Einladungsrolle
+- [x] Eigentümerkonto korbinian.handy@gmail.com: Deaktivierung, Profil-Löschung und Rollenentzug mit echter Sitzung abgewiesen; Verwaltungszugang bleibt erreichbar
+- [x] Schichtleiter können Mitarbeiter- und Schichtleitungsrollen vergeben; Regeln gespeichert und 15 Rollenprüfungen bestanden
+- [ ] Rollenzuweisung mit tatsächlichem Schichtleiterkonto und Registrierung eines eingeladenen Mitarbeiters durchtesten (benötigt diese Konten; bisher nur Entwicklerkonto verfügbar)
 - [x] Rollenverwaltung: Schaltflächen und wiederholte Zuweisung mit Entwicklerkonto geprüft; keine doppelten Rollen
-- [x] Ergänzung: Nur Entwicklung darf Rollen hinzufügen (bestehende Datenbankregel und automatisierte Prüfungen)
+- [x] Entwicklerrollen ausschließlich durch Entwicklung; Mitarbeiter- und Schichtleitungsrollen auch durch Schichtleiter
 - [x] Ergänzung: Sämtliche Rollen eines Entwicklers gegen Entzug geschützt; direkte Löschversuche mit Entwicklerkonto abgewiesen
 - [x] Planeten- und Galaxienhintergrund ohne bunte Farben (Schwarz, Weiß, Grau); Darstellung auf Handy und großem Bildschirm geprüft
 - [x] Eigentümerzugriff geprüft: alle drei Rollen vorhanden, Verwaltungsseiten erreichbar; Einstellungen gespeichert und nach Neuladen bestätigt

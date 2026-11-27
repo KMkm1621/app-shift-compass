@@ -3,6 +3,10 @@ import { useState } from "react";
 import { Link2, Copy, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/AppShell";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useAccess } from "@/lib/access";
+import { ROLE_LABELS, type Role } from "@/lib/roles";
 
 export function inviteUrl(token: string) {
   return `${window.location.origin}/auth?einladung=${token}`;
@@ -10,6 +14,8 @@ export function inviteUrl(token: string) {
 
 export function Invites() {
   const qc = useQueryClient();
+  const { data: access } = useAccess();
+  const [role, setRole] = useState<Role>("mitarbeiter");
   const [note, setNote] = useState("");
   const [copied, setCopied] = useState<string | null>(null);
   const { data = [] } = useQuery({
@@ -22,7 +28,7 @@ export function Invites() {
   });
   const create = useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.from("invites").insert({ note: note.trim() || null }).select("token").single();
+      const { data, error } = await supabase.from("invites").insert({ note: note.trim() || null, assigned_role: role }).select("token").single();
       if (error) throw error;
       return data.token;
     },
@@ -48,11 +54,19 @@ export function Invites() {
       <p className="text-xs text-muted-foreground">
         Nur wer einen Link von Ihnen bekommt, kann ein Konto anlegen. Jeder Link gilt einmal und 14 Tage.
       </p>
-      <div className="flex gap-2">
+      <div className="space-y-2">
         <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Für wen? (z. B. Max)"
-          className="flex-1 rounded-lg border bg-background px-3 py-2 text-sm" />
-        <button onClick={() => create.mutate()} disabled={create.isPending}
-          className="rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground">Link erstellen</button>
+          aria-label="Name des neuen Mitarbeiters" className="w-full rounded-lg border bg-background px-3 py-2 text-sm" />
+        <label className="block text-xs text-muted-foreground" htmlFor="invite-role">Rolle für neuen Mitarbeiter</label>
+        <Select value={role} onValueChange={(value) => { if (value === "mitarbeiter" || value === "schichtleitung" || (value === "entwicklung" && access?.isDev)) setRole(value); }}>
+          <SelectTrigger id="invite-role" aria-label="Rolle für neuen Mitarbeiter"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="mitarbeiter">Mitarbeiter</SelectItem>
+            <SelectItem value="schichtleitung">Schichtleitung</SelectItem>
+            {access?.isDev && <SelectItem value="entwicklung">Entwicklung</SelectItem>}
+          </SelectContent>
+        </Select>
+        <Button className="w-full" onClick={() => create.mutate()} disabled={create.isPending}>Link erstellen</Button>
       </div>
       {create.isError && <p className="text-sm text-destructive">{create.error.message}</p>}
       {data.map((i) => {
@@ -62,6 +76,7 @@ export function Invites() {
           <div key={i.id} className="flex items-center gap-2 border-t pt-2 text-sm">
             <div className="flex-1">
               <b>{i.note || "Einladung"}</b>
+              <p className="text-xs text-muted-foreground">{ROLE_LABELS[i.assigned_role]}</p>
               <p className={`text-xs ${used ? "text-success" : expired ? "text-destructive" : "text-warning"}`}>
                 {used ? "benutzt" : expired ? "abgelaufen" : copied === i.token ? "kopiert – jetzt verschicken" : "offen"}
               </p>

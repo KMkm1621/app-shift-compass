@@ -15,5 +15,8 @@
 - Developer dashboard layout (order/hidden sections) is a per-device view preference in localStorage; it holds no business data.
 - Developer DB editor edits rows through the normal signed-in client, so row-level security still decides what may change; never bypass it with a privileged key.
 - Role changes use the signed-in client with a fresh access lookup and idempotent conflict-safe assignment; database RLS remains authoritative to prevent privilege escalation and duplicate assignments.
+- Lead role delegation uses a separate INSERT-only RLS policy and the shared role mutation; it excludes developer targets and mirrors the permitted role scope in the UI.
+- Invitation roles are persisted in protected invitation rows and consumed by the signup trigger, never taken from signup metadata; creation policies restrict developer invitations to developers.
 - A database trigger protects every existing role of developer accounts from deletion or reassignment, including changes through the DB editor; UI and mutation guards mirror this protection.
+- A profile trigger prevents developer-account deactivation, deletion and identity reassignment; this preserves administrative access through all signed-in editing paths.
 - Space-design look (stars, galaxy brightness, spacing) is a per-device view preference in localStorage applied as CSS variables; no business data.
