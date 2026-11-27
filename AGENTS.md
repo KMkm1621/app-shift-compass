@@ -13,3 +13,4 @@
 - Calculate extra surcharges from the union of weekday and dated local-time windows, subtracting pauses; this prevents duplicate holiday pay and supports overnight windows.
 - KI-Erklärung der Zuschlagsbesteuerung läuft über eine authentifizierte Server-Funktion mit dem AI-Gateway-SDK; immer als Schätzung kennzeichnen, nie als Lohnabrechnung.
 - Developer dashboard layout (order/hidden sections) is a per-device view preference in localStorage; it holds no business data.
+- Developer DB editor edits rows through the normal signed-in client, so row-level security still decides what may change; never bypass it with a privileged key.

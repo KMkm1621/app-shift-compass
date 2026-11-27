@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Database as DatabaseIcon, ShieldCheck, Users, Wrench } from "lucide-react";
 import { AppShell, Card, meta } from "@/components/AppShell";
 import { DevSettings } from "@/components/DevSettings";
+import { DbTable } from "@/components/DbEditor";
 import { useAccess } from "@/lib/access";
 import { teamOptions } from "@/lib/data";
 import { supabase } from "@/integrations/supabase/client";
@@ -28,6 +29,8 @@ const TABLES = [
   "messages",
   "reports",
   "app_settings",
+  "machine_assignments",
+  "invites",
 ] as const;
 
 const SECTIONS = { settings: "Einstellungen & Grenzwerte", server: "Server & Datenbank", users: "Benutzer und Rollen", db: "Datenbank-Inhalt" } as const;
@@ -173,12 +176,10 @@ function Entwicklung() {
         <p className="mb-2 flex items-center gap-2 text-sm font-semibold">
           <ShieldCheck className="h-5 w-5" /> Datenbank-Inhalt
         </p>
-        <div className="grid grid-cols-2 gap-1 text-xs">
+        <p className="mb-2 text-xs text-muted-foreground">Bereich antippen zum Öffnen. Felder ändern und speichern, Schalter antippen zum Aktivieren/Deaktivieren.</p>
+        <div className="space-y-1">
           {TABLES.map((t) => (
-            <div key={t} className="flex justify-between rounded bg-secondary/60 px-2 py-1">
-              <span className="text-muted-foreground">{t}</span>
-              <b>{counts.data?.[t] ?? "…"}</b>
-            </div>
+            <DbTable key={t} table={t} count={counts.data?.[t]} />
           ))}
         </div>
       </Card>
