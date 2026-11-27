@@ -10,6 +10,8 @@ import { useAccess } from "@/lib/access";
 import { teamOptions } from "@/lib/data";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import { Button } from "@/components/ui/button";
+import { changeUserRole, ROLE_LABELS, ROLE_PERMISSIONS } from "@/lib/roles";
 
 export const Route = createFileRoute("/_authenticated/_dev/entwicklung")({
   head: () => meta("Entwickler – SchichtZeit", "Benutzer, Rollen und technische Übersicht der Web-App."),
@@ -69,13 +71,14 @@ function Entwicklung() {
   });
 
   const toggleRole = useMutation({
-    mutationFn: async ({ userId, role, on }: { userId: string; role: Role; on: boolean }) => {
-      const { error } = on
-        ? await supabase.from("user_roles").delete().eq("user_id", userId).eq("role", role)
-        : await supabase.from("user_roles").insert({ user_id: userId, role });
-      if (error) throw error;
+    mutationFn: changeUserRole,
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["team"] }),
+        queryClient.invalidateQueries({ queryKey: ["access"] }),
+        queryClient.invalidateQueries({ queryKey: ["counts"] }),
+      ]);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["team"] }),
   });
 
   const toggleActive = useMutation({
@@ -88,6 +91,8 @@ function Entwicklung() {
 
   const [layout, setLayout] = useState<Layout>(DEFAULT_LAYOUT);
   const [edit, setEdit] = useState(false);
+  const [rolesFor, setRolesFor] = useState<string | null>(null);
+  const [permissionsFor, setPermissionsFor] = useState<string | null>(null);
   useEffect(() => {
     try {
       const raw = localStorage.getItem(LAYOUT_KEY);
@@ -107,7 +112,10 @@ function Entwicklung() {
     const i = o.indexOf(k);
     const j = i + dir;
     if (j < 0 || j >= o.length) return;
-    [o[i], o[j]] = [o[j]!, o[i]!];
+    const current = o[i];
+    const adjacent = o[j];
+    if (!current || !adjacent) return;
+    [o[i], o[j]] = [adjacent, current];
     saveLayout({ ...layout, order: o });
   };
   const toggleHidden = (k: SectionKey) =>
@@ -132,8 +140,9 @@ function Entwicklung() {
     users: (
       <Card className="p-3">
         <p className="mb-2 flex items-center gap-2 text-sm font-semibold">
-          <Users className="h-5 w-5" /> Benutzer und Rollen
+          <Users className="h-5 w-5" /> Rollen und Berechtigungen
         </p>
+        <p className="mb-3 text-xs text-muted-foreground">Rollenvergabe ausschließlich durch die Entwicklung. Schichtleitung und Mitarbeiter können Entwicklerrechte nicht ändern.</p>
         {team.map((p) => {
           const has = (r: string) => p.user_roles.some((x) => x.role === r);
           const self = p.id === access?.userId;
@@ -141,34 +150,42 @@ function Entwicklung() {
             <div key={p.id} className="border-t py-2 text-sm first:border-0">
               <div className="flex items-center justify-between">
                 <b>{p.display_name}</b>
-                <button
+                <Button variant="outline" size="sm"
                   onClick={() => toggleActive.mutate({ userId: p.id, active: !p.active })}
-                  disabled={self}
-                  className={`rounded-full border px-2 py-0.5 text-xs disabled:opacity-40 ${
+                  disabled={self || toggleActive.isPending}
+                  className={`shrink-0 ${
                     p.active ? "text-success" : "text-destructive"
                   }`}
                 >
                   {p.active ? "aktiv" : "deaktiviert"}
-                </button>
+                </Button>
               </div>
-              <div className="mt-1 flex flex-wrap gap-1">
+              <p className="mt-1 text-xs text-muted-foreground">{ROLES.filter(has).map((r) => ROLE_LABELS[r]).join(" · ") || "Keine Rolle vergeben"}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" aria-expanded={rolesFor === p.id} onClick={() => { toggleRole.reset(); setRolesFor(rolesFor === p.id ? null : p.id); }}><Users /> Rollen verwalten</Button>
+                <Button variant="outline" size="sm" aria-expanded={permissionsFor === p.id} onClick={() => setPermissionsFor(permissionsFor === p.id ? null : p.id)}><ShieldCheck /> Berechtigungen</Button>
+              </div>
+              {rolesFor === p.id && <div className="mt-3 space-y-2">
                 {ROLES.map((r) => (
-                  <button
-                    key={r}
-                    disabled={self && r === "entwicklung"}
-                    onClick={() => toggleRole.mutate({ userId: p.id, role: r, on: has(r) })}
-                    className={`rounded-full px-2 py-0.5 text-xs disabled:opacity-40 ${
-                      has(r) ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"
-                    }`}
-                  >
-                    {r}
-                  </button>
+                  <div key={r} className="flex items-center justify-between gap-2">
+                    <span>{ROLE_LABELS[r]}</span>
+                    <Button size="sm" variant={has(r) ? "secondary" : "default"}
+                      aria-label={`${ROLE_LABELS[r]} ${has(r) ? "entfernen" : "hinzufügen"} für ${p.display_name}`}
+                      disabled={!access?.isDev || toggleRole.isPending || (has("entwicklung") && has(r))}
+                      onClick={() => toggleRole.mutate({ userId: p.id, role: r, enabled: !has(r) })}>
+                      {has("entwicklung") && has(r) ? "Geschützt" : has(r) ? "Entfernen" : "Hinzufügen"}
+                    </Button>
+                  </div>
                 ))}
-              </div>
+              </div>}
+              {permissionsFor === p.id && <div className="mt-3 space-y-2 text-xs">
+                {ROLES.filter(has).map((r) => <div key={r}><b>{ROLE_LABELS[r]}</b><ul className="list-disc pl-4 text-muted-foreground">{ROLE_PERMISSIONS[r].map((permission) => <li key={permission}>{permission}</li>)}</ul></div>)}
+              </div>}
             </div>
           );
         })}
         {toggleRole.isError && <p className="text-sm text-destructive">{String(toggleRole.error.message)}</p>}
+        {toggleRole.isSuccess && <p role="status" className="mt-2 text-xs text-success">Rolle gespeichert.</p>}
       </Card>
     ),
     db: (

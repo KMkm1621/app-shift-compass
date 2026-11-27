@@ -97,6 +97,7 @@ export const teamOptions = queryOptions({
       supabase.from("user_roles").select("user_id, role"),
     ]);
     if (profiles.error) throw profiles.error;
+    if (roles.error) throw roles.error;
     const map = new Map<string, string[]>();
     for (const r of roles.data ?? []) {
       const list = map.get(r.user_id) ?? [];
