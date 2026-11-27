@@ -22,11 +22,13 @@ export async function getAccess(): Promise<Access> {
   } = await supabase.auth.getUser();
   if (!user) throw new Error("Nicht angemeldet");
 
-  const [{ data: profile }, { data: roles }] = await Promise.all([
+  const [profileResult, rolesResult] = await Promise.all([
     supabase.from("profiles").select("display_name, area_access").eq("id", user.id).maybeSingle(),
     supabase.from("user_roles").select("role").eq("user_id", user.id),
   ]);
-
+  if (profileResult.error || rolesResult.error) throw new Error("Berechtigungen konnten nicht geprüft werden.");
+  const profile = profileResult.data;
+  const roles = rolesResult.data;
   const list = (roles ?? []).map((r) => r.role);
   return {
     userId: user.id,
