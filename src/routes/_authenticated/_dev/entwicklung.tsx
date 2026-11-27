@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Eye, EyeOff, SlidersHorizontal } from "lucide-react
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Database as DatabaseIcon, ShieldCheck, Users, Wrench } from "lucide-react";
 import { AppShell, Card, meta } from "@/components/AppShell";
+import { DevSettings } from "@/components/DevSettings";
 import { useAccess } from "@/lib/access";
 import { teamOptions } from "@/lib/data";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,10 +30,10 @@ const TABLES = [
   "app_settings",
 ] as const;
 
-const SECTIONS = { server: "Server & Datenbank", users: "Benutzer und Rollen", db: "Datenbank-Inhalt" } as const;
+const SECTIONS = { settings: "Einstellungen & Grenzwerte", server: "Server & Datenbank", users: "Benutzer und Rollen", db: "Datenbank-Inhalt" } as const;
 type SectionKey = keyof typeof SECTIONS;
 type Layout = { order: SectionKey[]; hidden: SectionKey[] };
-const DEFAULT_LAYOUT: Layout = { order: ["server", "users", "db"], hidden: [] };
+const DEFAULT_LAYOUT: Layout = { order: ["settings", "server", "users", "db"], hidden: [] };
 const LAYOUT_KEY = "schichtzeit-dev-layout";
 
 const ROLES: Role[] = ["mitarbeiter", "schichtleitung", "entwicklung"];
@@ -110,6 +111,7 @@ function Entwicklung() {
     saveLayout({ ...layout, hidden: layout.hidden.includes(k) ? layout.hidden.filter((h) => h !== k) : [...layout.hidden, k] });
 
   const sections: Record<SectionKey, ReactNode> = {
+    settings: <DevSettings />,
     server: (
       <Card className="p-3 text-sm">
         <p className="mb-1 flex items-center gap-2 font-semibold">
