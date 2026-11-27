@@ -1,3 +1,4 @@
+import { requireArea } from "@/lib/area-guard";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -10,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { KiErklaerung } from "@/components/KiErklaerung";
 
 export const Route = createFileRoute("/_authenticated/berichte")({
+  beforeLoad: () => requireArea("berichte"),
   head: () => meta("Wochenbericht – SchichtZeit", "Wochenbericht im Format DIN A6 erstellen und versenden."),
   component: Berichte,
 });

@@ -1,3 +1,4 @@
+import { requireArea } from "@/lib/area-guard";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,6 +15,7 @@ import { DAY, weekLabel, weekStart } from "@/lib/time";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/schichtplan")({
+  beforeLoad: () => requireArea("schichtplan"),
   head: () => meta("Schichtplan – SchichtZeit", "Wochen- und Monatsübersicht der Schichten."),
   component: Plan,
 });

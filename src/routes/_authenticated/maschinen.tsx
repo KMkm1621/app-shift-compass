@@ -1,3 +1,4 @@
+import { requireArea } from "@/lib/area-guard";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,6 +10,7 @@ import type { Machine } from "@/lib/data";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/maschinen")({
+  beforeLoad: () => requireArea("maschinen"),
   head: () => meta("Maschinen – SchichtZeit", "Status und Materialvorrat aller Maschinen."),
   component: Maschinen,
 });

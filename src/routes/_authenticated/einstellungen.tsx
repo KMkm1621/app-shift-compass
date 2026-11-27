@@ -1,3 +1,4 @@
+import { requireArea } from "@/lib/area-guard";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -26,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { SpaceDesignSettings } from "@/components/SpaceDesign";
 
 export const Route = createFileRoute("/_authenticated/einstellungen")({
+  beforeLoad: () => requireArea("einstellungen"),
   head: () => meta("Einstellungen – SchichtZeit", "Zuschläge, Schichtzeiten und Mitarbeiter verwalten."),
   component: Einstellungen,
 });

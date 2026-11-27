@@ -32,7 +32,7 @@ describe("Rollenvergabe", () => {
     expect(mocks.upsert).toHaveBeenCalledTimes(2);
     expect(mocks.upsert).toHaveBeenCalledWith({ user_id: "other", role: "mitarbeiter" }, { onConflict: "user_id,role", ignoreDuplicates: true });
   });
-  it.each(["mitarbeiter", "schichtleitung", "entwicklung"] as const)("Entwicklerrolle schützt auch %s vor Entzug durch andere Entwickler", async (role) => {
+  it.each(["mitarbeiter", "schichtleitung", "abteilungsleitung", "entwicklung"] as const)("Entwicklerrolle schützt auch %s vor Entzug durch andere Entwickler", async (role) => {
     mocks.readEq.mockReturnValue({ eq: mocks.readEq, data: [{ role: "entwicklung" }], error: null });
     await expect(changeUserRole({ userId: "another-developer", role, enabled: false })).rejects.toThrow("keine Rollen entzogen");
     expect(mocks.remove).not.toHaveBeenCalled();
@@ -55,6 +55,15 @@ describe("Rollenvergabe", () => {
   it("Mitarbeiter darf anderen keine Rollen vergeben", async () => {
     mocks.access.mockResolvedValue({ userId: "worker", isDev: false, roles: ["mitarbeiter"] });
     await expect(changeUserRole({ userId: "other", role: "mitarbeiter", enabled: true })).rejects.toThrow("Nur die Entwicklung");
+    expect(mocks.upsert).not.toHaveBeenCalled();
+  });
+  it("Entwickler darf Abteilungsleitung vergeben", async () => {
+    await changeUserRole({ userId: "worker", role: "abteilungsleitung", enabled: true });
+    expect(mocks.upsert).toHaveBeenCalledWith({ user_id: "worker", role: "abteilungsleitung" }, { onConflict: "user_id,role", ignoreDuplicates: true });
+  });
+  it("Schichtleitung darf keine Abteilungsleitung vergeben", async () => {
+    mocks.access.mockResolvedValue({ userId: "lead", isDev: false, roles: ["schichtleitung"] });
+    await expect(changeUserRole({ userId: "worker", role: "abteilungsleitung", enabled: true })).rejects.toThrow();
     expect(mocks.upsert).not.toHaveBeenCalled();
   });
 });

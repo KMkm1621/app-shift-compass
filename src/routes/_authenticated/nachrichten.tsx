@@ -1,3 +1,4 @@
+import { requireArea } from "@/lib/area-guard";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,6 +10,7 @@ import { fmtDate, fmtTime } from "@/lib/time";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/nachrichten")({
+  beforeLoad: () => requireArea("nachrichten"),
   head: () => meta("Nachrichten – SchichtZeit", "Interne Nachrichten und Hinweise der Leitung."),
   component: Nachrichten,
 });

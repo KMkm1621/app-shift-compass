@@ -1,3 +1,4 @@
+import { requireArea } from "@/lib/area-guard";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -21,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { changeUserRole, ROLE_LABELS, type Role } from "@/lib/roles";
 
 export const Route = createFileRoute("/_authenticated/_leitung/leitung")({
+  beforeLoad: () => requireArea("leitung"),
   head: () => meta("Leitung – SchichtZeit", "Mitarbeiter, Maschinen, Störungen und Notizen im Blick."),
   component: Leitung,
 });

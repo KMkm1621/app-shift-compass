@@ -14,6 +14,7 @@ import { useAccess } from "@/lib/access";
 import { performSignOut } from "@/lib/sign-out";
 import { useApplySpace } from "@/components/SpaceDesign";
 import { Button } from "@/components/ui/button";
+import { canOpenArea } from "@/lib/areas";
 
 const tabs = [
   { to: "/", label: "Home", icon: Home },
@@ -61,7 +62,7 @@ export function AppShell({
       <main className="flex flex-1 flex-col gap-(--space-gap,20px) px-5 pb-28">{children}</main>
       <nav aria-label="Hauptmenü" className="app-navigation fixed inset-x-0 bottom-0 z-40 border-t backdrop-blur-xl">
         <div className="mx-auto grid max-w-md grid-cols-5">
-          {tabs.map(({ to, label, icon: I }) => (
+          {tabs.filter(({ to }) => canOpenArea(access, to)).map(({ to, label, icon: I }) => (
             <Link
               key={to}
               to={to}

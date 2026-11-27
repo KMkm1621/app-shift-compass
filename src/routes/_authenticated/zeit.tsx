@@ -1,3 +1,4 @@
+import { requireArea } from "@/lib/area-guard";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -18,6 +19,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/zeit")({
+  beforeLoad: () => requireArea("zeit"),
   head: () => meta("Zeiterfassung – SchichtZeit", "Arbeitsbeginn, Pausen und Arbeitsende erfassen."),
   component: Zeit,
 });

@@ -1,3 +1,4 @@
+import { requireArea } from "@/lib/area-guard";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -8,6 +9,7 @@ import { myWorkInRangeOptions, zuschlaegeOptions } from "@/lib/data";
 import { DAY, DEFAULT_ZUSCHLAEGE, isoWeek, summarise, weekStart } from "@/lib/time";
 
 export const Route = createFileRoute("/_authenticated/statistik")({
+  beforeLoad: () => requireArea("statistik"),
   head: () => meta("Statistiken – SchichtZeit", "Arbeitszeit, Überstunden und Zuschläge auswerten."),
   component: Statistik,
 });

@@ -7,6 +7,9 @@
 - [x] Zentrale Datenbank mit allen Bereichen: Profile, Rollen, Zeiterfassung, Pausen, Schichtplan, Maschinen, Störungen, Nachrichten, Berichte, Zuschlag-Einstellungen
 
 ## In Arbeit
+- [ ] Rolle Abteilungsleitung in Rollenverwaltung und Einladungen ergänzen, Leitungszugang und Entwicklerschutz prüfen
+- [ ] Entwickler kann Bereiche je Mitarbeiterkonto zuteilen, mit Zugriffsschutz und Speicherung
+- [ ] Auf Eigentümerwunsch zusätzliche Schichtleitungsrolle von korbinian.handy@gmail.com entfernen; Entwicklerzugang erhalten
 - [x] Neue Mitarbeiter: Rollenauswahl in der Einladung gespeichert und nach Neuladen bestätigt; Registrierung übernimmt die geschützte Einladungsrolle
 - [x] Eigentümerkonto korbinian.handy@gmail.com: Deaktivierung, Profil-Löschung und Rollenentzug mit echter Sitzung abgewiesen; Verwaltungszugang bleibt erreichbar
 - [x] Schichtleiter können Mitarbeiter- und Schichtleitungsrollen vergeben; Regeln gespeichert und 15 Rollenprüfungen bestanden

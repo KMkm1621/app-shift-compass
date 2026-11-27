@@ -1,3 +1,4 @@
+import { requireArea } from "@/lib/area-guard";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,6 +10,7 @@ import { fmtDate, fmtTime } from "@/lib/time";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/stoerung")({
+  beforeLoad: () => requireArea("stoerung"),
   head: () => meta("Störung melden – SchichtZeit", "Maschinenstörungen schnell an die Leitung melden."),
   component: Stoerung,
 });

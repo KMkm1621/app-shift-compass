@@ -1,0 +1,25 @@
+ALTER TABLE public.profiles ADD COLUMN area_access jsonb NOT NULL DEFAULT '{}'::jsonb;
+CREATE OR REPLACE FUNCTION public.can_access_area(_area text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$ SELECT auth.uid() IS NOT NULL AND (public.has_role(auth.uid(),'entwicklung'::public.app_role) OR coalesce((SELECT (p.area_access ->> _area)::boolean FROM public.profiles p WHERE p.id = auth.uid()),true)) $$;
+REVOKE ALL ON FUNCTION public.can_access_area(text) FROM PUBLIC; GRANT EXECUTE ON FUNCTION public.can_access_area(text) TO authenticated;
+CREATE OR REPLACE FUNCTION public.guard_area_access() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$ BEGIN
+ IF TG_OP='INSERT' THEN
+  IF NEW.area_access <> '{}'::jsonb AND NOT public.has_role(auth.uid(),'entwicklung'::public.app_role) THEN RAISE EXCEPTION 'Nur Entwicklung darf Bereiche zuteilen.' USING ERRCODE='42501'; END IF;
+ ELSE
+  IF NEW.area_access IS DISTINCT FROM OLD.area_access AND (NOT coalesce(public.has_role(auth.uid(),'entwicklung'::public.app_role),false) OR public.has_role(OLD.id,'entwicklung'::public.app_role)) THEN RAISE EXCEPTION 'Nur Entwicklung darf Mitarbeiterbereiche zuteilen; Entwicklerzugang bleibt geschützt.' USING ERRCODE='42501'; END IF;
+ END IF;
+ IF jsonb_typeof(NEW.area_access) <> 'object' OR EXISTS (SELECT 1 FROM jsonb_each(NEW.area_access) e WHERE e.key NOT IN ('zeit','schichtplan','maschinen','stoerung','linien','statistik','nachrichten','berichte','einstellungen','leitung') OR jsonb_typeof(e.value)<>'boolean') THEN RAISE EXCEPTION 'Ungültige Bereichsauswahl'; END IF;
+ RETURN NEW; END; $$;
+REVOKE ALL ON FUNCTION public.guard_area_access() FROM PUBLIC;
+CREATE TRIGGER guard_area_access_before_write BEFORE INSERT OR UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION public.guard_area_access();
+CREATE POLICY "area work read" ON public.work_entries AS RESTRICTIVE FOR SELECT TO authenticated USING (public.can_access_area('zeit') OR public.can_access_area('statistik') OR public.can_access_area('berichte') OR (public.is_lead() AND public.can_access_area('leitung')));
+CREATE POLICY "area work insert" ON public.work_entries AS RESTRICTIVE FOR INSERT TO authenticated WITH CHECK(public.can_access_area('zeit'));
+CREATE POLICY "area work update" ON public.work_entries AS RESTRICTIVE FOR UPDATE TO authenticated USING(public.can_access_area('zeit')) WITH CHECK(public.can_access_area('zeit'));
+CREATE POLICY "area work delete" ON public.work_entries AS RESTRICTIVE FOR DELETE TO authenticated USING(public.can_access_area('zeit'));
+CREATE POLICY "area breaks" ON public.work_breaks AS RESTRICTIVE FOR ALL TO authenticated USING(public.can_access_area('zeit') OR public.can_access_area('statistik') OR public.can_access_area('berichte')) WITH CHECK(public.can_access_area('zeit'));
+CREATE POLICY "area plan" ON public.shift_assignments AS RESTRICTIVE FOR ALL TO authenticated USING(public.can_access_area('schichtplan') OR (public.is_lead() AND public.can_access_area('leitung'))) WITH CHECK(public.can_access_area('schichtplan') OR (public.is_lead() AND public.can_access_area('leitung')));
+CREATE POLICY "area machines" ON public.machines AS RESTRICTIVE FOR ALL TO authenticated USING(public.can_access_area('maschinen') OR public.can_access_area('linien') OR public.can_access_area('stoerung') OR (public.is_lead() AND public.can_access_area('leitung'))) WITH CHECK(public.can_access_area('maschinen') OR (public.is_lead() AND public.can_access_area('leitung')));
+CREATE POLICY "area assignments" ON public.machine_assignments AS RESTRICTIVE FOR ALL TO authenticated USING(public.can_access_area('maschinen') OR (public.is_lead() AND public.can_access_area('leitung'))) WITH CHECK(public.can_access_area('maschinen') OR (public.is_lead() AND public.can_access_area('leitung')));
+CREATE POLICY "area faults" ON public.faults AS RESTRICTIVE FOR ALL TO authenticated USING(public.can_access_area('stoerung') OR (public.is_lead() AND public.can_access_area('leitung'))) WITH CHECK(public.can_access_area('stoerung') OR (public.is_lead() AND public.can_access_area('leitung')));
+CREATE POLICY "area messages" ON public.messages AS RESTRICTIVE FOR ALL TO authenticated USING(public.can_access_area('nachrichten') OR (public.is_lead() AND public.can_access_area('leitung'))) WITH CHECK(public.can_access_area('nachrichten') OR (public.is_lead() AND public.can_access_area('leitung')));
+CREATE POLICY "area reports" ON public.reports AS RESTRICTIVE FOR ALL TO authenticated USING(public.can_access_area('berichte') OR (public.is_lead() AND public.can_access_area('leitung'))) WITH CHECK(public.can_access_area('berichte'));
+CREATE POLICY "area invites" ON public.invites AS RESTRICTIVE FOR ALL TO authenticated USING(public.can_access_area('leitung')) WITH CHECK(public.can_access_area('leitung'));

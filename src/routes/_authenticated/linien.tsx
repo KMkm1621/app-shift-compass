@@ -1,3 +1,4 @@
+import { requireArea } from "@/lib/area-guard";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -7,6 +8,7 @@ import { AppShell, Card, meta } from "@/components/AppShell";
 import { faultsOptions, machinesOptions } from "@/lib/data";
 
 export const Route = createFileRoute("/_authenticated/linien")({
+  beforeLoad: () => requireArea("linien"),
   head: () => meta("Linienübersicht – SchichtZeit", "Produktionsstatus aller Linien auf einen Blick."),
   component: Linien,
 });

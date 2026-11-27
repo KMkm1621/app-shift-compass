@@ -25,6 +25,7 @@ import {
 } from "@/lib/data";
 import { DEFAULT_ZUSCHLAEGE, fmtHMin, summarise } from "@/lib/time";
 import { useQuery } from "@tanstack/react-query";
+import { canOpenArea } from "@/lib/areas";
 
 export const Route = createFileRoute("/_authenticated/")({
   head: () => meta("SchichtZeit – Start", "Zeiterfassung und Schichtplanung für die Druckerei."),
@@ -116,16 +117,16 @@ function Index() {
           </div>
           <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground"><span className={`h-2 w-2 rounded-full ${open ? "bg-success" : "bg-muted-foreground"}`} />{open ? "Läuft" : "Beendet"}</span>
         </div>
-        <Link
+        {canOpenArea(access, "/zeit") && <Link
           to="/zeit"
           className="mt-4 flex min-h-11 items-center justify-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
         >
           {open ? "Zeit läuft – öffnen" : "Arbeit beginnen"}
           <ChevronRight className="h-4 w-4" />
-        </Link>
+        </Link>}
       </Card>
 
-      {access?.isLead && openFaults > 0 && (
+      {access?.isLead && canOpenArea(access, "/leitung") && openFaults > 0 && (
         <Card className="flex items-center gap-3 border-warning p-3">
           <AlertTriangle className="h-6 w-6 text-warning" />
           <p className="flex-1 text-sm">
@@ -138,7 +139,7 @@ function Index() {
       )}
 
       <div className="grid grid-cols-2 gap-3 pb-2">
-        {[...tiles, ...extra].map(({ to, label, icon: I, cls }) => (
+        {[...tiles, ...extra].filter(({ to }) => canOpenArea(access, to)).map(({ to, label, icon: I, cls }) => (
           <Link
             key={to}
             to={to}

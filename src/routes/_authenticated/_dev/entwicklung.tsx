@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import { changeUserRole, ROLE_LABELS, ROLE_PERMISSIONS } from "@/lib/roles";
+import { AreaAssignment } from "@/components/AreaAssignment";
 
 export const Route = createFileRoute("/_authenticated/_dev/entwicklung")({
   head: () => meta("Entwickler – SchichtZeit", "Benutzer, Rollen und technische Übersicht der Web-App."),
@@ -41,7 +42,7 @@ type Layout = { order: SectionKey[]; hidden: SectionKey[] };
 const DEFAULT_LAYOUT: Layout = { order: ["settings", "server", "users", "db"], hidden: [] };
 const LAYOUT_KEY = "schichtzeit-dev-layout";
 
-const ROLES: Role[] = ["mitarbeiter", "schichtleitung", "entwicklung"];
+const ROLES: Role[] = ["mitarbeiter", "schichtleitung", "abteilungsleitung", "entwicklung"];
 
 function Entwicklung() {
   const { data: access } = useAccess();
@@ -179,6 +180,7 @@ function Entwicklung() {
                 ))}
               </div>}
               {permissionsFor === p.id && <div className="mt-3 space-y-2 text-xs">
+                <AreaAssignment person={p} />
                 {ROLES.filter(has).map((r) => <div key={r}><b>{ROLE_LABELS[r]}</b><ul className="list-disc pl-4 text-muted-foreground">{ROLE_PERMISSIONS[r].map((permission) => <li key={permission}>{permission}</li>)}</ul></div>)}
               </div>}
             </div>

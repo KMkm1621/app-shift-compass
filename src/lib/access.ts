@@ -1,6 +1,7 @@
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import type { AreaAccess } from "@/lib/areas";
 
 export type Access = {
   userId: string;
@@ -8,6 +9,7 @@ export type Access = {
   roles: Database["public"]["Enums"]["app_role"][];
   isLead: boolean;
   isDev: boolean;
+  areaAccess: AreaAccess;
 };
 
 /**
@@ -21,7 +23,7 @@ export async function getAccess(): Promise<Access> {
   if (!user) throw new Error("Nicht angemeldet");
 
   const [{ data: profile }, { data: roles }] = await Promise.all([
-    supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle(),
+    supabase.from("profiles").select("display_name, area_access").eq("id", user.id).maybeSingle(),
     supabase.from("user_roles").select("role").eq("user_id", user.id),
   ]);
 
@@ -30,8 +32,9 @@ export async function getAccess(): Promise<Access> {
     userId: user.id,
     displayName: profile?.display_name ?? user.email ?? "",
     roles: list,
-    isLead: list.includes("schichtleitung") || list.includes("entwicklung"),
+    isLead: list.includes("schichtleitung") || list.includes("abteilungsleitung") || list.includes("entwicklung"),
     isDev: list.includes("entwicklung"),
+    areaAccess: (profile?.area_access ?? {}) as AreaAccess,
   };
 }
 

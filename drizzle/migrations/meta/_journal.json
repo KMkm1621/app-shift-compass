@@ -57,6 +57,48 @@
       "when": 1795810898721,
       "tag": "0007_invitation_selected_role",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795811393197,
+      "tag": "0008_add_department_lead_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795811422778,
+      "tag": "0009_department_lead_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795811518639,
+      "tag": "0010_owner_requested_role_cleanup_window",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795811534843,
+      "tag": "0011_close_owner_role_cleanup_window",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795811556003,
+      "tag": "0012_individual_area_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795811633660,
+      "tag": "0013_tighten_area_write_checks",
+      "breakpoints": true
     }
   ]
 }

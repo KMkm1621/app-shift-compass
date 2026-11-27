@@ -250,6 +250,7 @@ export type Database = {
       profiles: {
         Row: {
           active: boolean
+          area_access: Json
           created_at: string
           display_name: string
           id: string
@@ -257,6 +258,7 @@ export type Database = {
         }
         Insert: {
           active?: boolean
+          area_access?: Json
           created_at?: string
           display_name?: string
           id: string
@@ -264,6 +266,7 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          area_access?: Json
           created_at?: string
           display_name?: string
           id?: string
@@ -435,6 +438,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_access_area: { Args: { _area: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -445,7 +449,11 @@ export type Database = {
       is_lead: { Args: never; Returns: boolean }
     }
     Enums: {
-      app_role: "mitarbeiter" | "schichtleitung" | "entwicklung"
+      app_role:
+        | "mitarbeiter"
+        | "schichtleitung"
+        | "entwicklung"
+        | "abteilungsleitung"
       fault_status:
         | "gemeldet"
         | "in_bearbeitung"
@@ -578,7 +586,12 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["mitarbeiter", "schichtleitung", "entwicklung"],
+      app_role: [
+        "mitarbeiter",
+        "schichtleitung",
+        "entwicklung",
+        "abteilungsleitung",
+      ],
       fault_status: [
         "gemeldet",
         "in_bearbeitung",

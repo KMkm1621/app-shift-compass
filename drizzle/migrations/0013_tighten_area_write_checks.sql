@@ -1,0 +1,10 @@
+CREATE POLICY "area breaks update" ON public.work_breaks AS RESTRICTIVE FOR UPDATE TO authenticated USING(public.can_access_area('zeit')) WITH CHECK(public.can_access_area('zeit'));
+CREATE POLICY "area breaks delete" ON public.work_breaks AS RESTRICTIVE FOR DELETE TO authenticated USING(public.can_access_area('zeit'));
+CREATE POLICY "area machines update" ON public.machines AS RESTRICTIVE FOR UPDATE TO authenticated USING(public.can_access_area('maschinen') OR (public.is_lead() AND public.can_access_area('leitung'))) WITH CHECK(public.can_access_area('maschinen') OR (public.is_lead() AND public.can_access_area('leitung')));
+CREATE POLICY "area machines delete" ON public.machines AS RESTRICTIVE FOR DELETE TO authenticated USING(public.can_access_area('maschinen') OR (public.is_lead() AND public.can_access_area('leitung')));
+CREATE POLICY "area assignments delete" ON public.machine_assignments AS RESTRICTIVE FOR DELETE TO authenticated USING(public.can_access_area('maschinen') OR (public.is_lead() AND public.can_access_area('leitung')));
+ALTER POLICY "area messages" ON public.messages USING(public.can_access_area('nachrichten') OR (kind = 'bericht' AND public.can_access_area('berichte')) OR (public.is_lead() AND public.can_access_area('leitung'))) WITH CHECK(public.can_access_area('nachrichten') OR (kind = 'bericht' AND public.can_access_area('berichte')) OR (public.is_lead() AND public.can_access_area('leitung')));
+CREATE POLICY "area settings insert" ON public.app_settings AS RESTRICTIVE FOR INSERT TO authenticated WITH CHECK(public.can_access_area('einstellungen'));
+CREATE POLICY "area settings update" ON public.app_settings AS RESTRICTIVE FOR UPDATE TO authenticated USING(public.can_access_area('einstellungen')) WITH CHECK(public.can_access_area('einstellungen'));
+CREATE POLICY "area settings delete" ON public.app_settings AS RESTRICTIVE FOR DELETE TO authenticated USING(public.can_access_area('einstellungen'));
+CREATE POLICY "area role assignment" ON public.user_roles AS RESTRICTIVE FOR INSERT TO authenticated WITH CHECK(public.can_access_area('leitung'));

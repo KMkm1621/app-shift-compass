@@ -46,6 +46,7 @@ export type Person = {
   line: number | null;
   active: boolean;
   user_roles: { role: string }[];
+  area_access: import("@/lib/areas").AreaAccess;
 };
 
 export const machinesOptions = queryOptions({
@@ -93,7 +94,7 @@ export const teamOptions = queryOptions({
     // No foreign key between profiles and user_roles, so the two are read
     // separately and joined here instead of with an embedded select.
     const [profiles, roles] = await Promise.all([
-      supabase.from("profiles").select("id, display_name, line, active").order("created_at"),
+      supabase.from("profiles").select("id, display_name, line, active, area_access").order("created_at"),
       supabase.from("user_roles").select("user_id, role"),
     ]);
     if (profiles.error) throw profiles.error;
