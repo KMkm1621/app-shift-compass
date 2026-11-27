@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, SlidersHorizontal } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Database as DatabaseIcon, ShieldCheck, Users, Wrench } from "lucide-react";
 import { AppShell, Card, meta } from "@/components/AppShell";
@@ -26,6 +28,12 @@ const TABLES = [
   "reports",
   "app_settings",
 ] as const;
+
+const SECTIONS = { server: "Server & Datenbank", users: "Benutzer und Rollen", db: "Datenbank-Inhalt" } as const;
+type SectionKey = keyof typeof SECTIONS;
+type Layout = { order: SectionKey[]; hidden: SectionKey[] };
+const DEFAULT_LAYOUT: Layout = { order: ["server", "users", "db"], hidden: [] };
+const LAYOUT_KEY = "schichtzeit-dev-layout";
 
 const ROLES: Role[] = ["mitarbeiter", "schichtleitung", "entwicklung"];
 
@@ -74,8 +82,35 @@ function Entwicklung() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["team"] }),
   });
 
-  return (
-    <AppShell title="Entwickler" icon={Wrench}>
+  const [layout, setLayout] = useState<Layout>(DEFAULT_LAYOUT);
+  const [edit, setEdit] = useState(false);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(LAYOUT_KEY);
+      if (raw) {
+        const l = JSON.parse(raw) as Layout;
+        const order = [...l.order.filter((k) => k in SECTIONS), ...DEFAULT_LAYOUT.order.filter((k) => !l.order.includes(k))];
+        setLayout({ order, hidden: l.hidden.filter((k) => k in SECTIONS) });
+      }
+    } catch { /* ignore */ }
+  }, []);
+  const saveLayout = (l: Layout) => {
+    setLayout(l);
+    localStorage.setItem(LAYOUT_KEY, JSON.stringify(l));
+  };
+  const move = (k: SectionKey, dir: -1 | 1) => {
+    const o = [...layout.order];
+    const i = o.indexOf(k);
+    const j = i + dir;
+    if (j < 0 || j >= o.length) return;
+    [o[i], o[j]] = [o[j]!, o[i]!];
+    saveLayout({ ...layout, order: o });
+  };
+  const toggleHidden = (k: SectionKey) =>
+    saveLayout({ ...layout, hidden: layout.hidden.includes(k) ? layout.hidden.filter((h) => h !== k) : [...layout.hidden, k] });
+
+  const sections: Record<SectionKey, ReactNode> = {
+    server: (
       <Card className="p-3 text-sm">
         <p className="mb-1 flex items-center gap-2 font-semibold">
           <DatabaseIcon className="h-5 w-5" /> Server & Datenbank
@@ -88,7 +123,8 @@ function Entwicklung() {
           Wiederherstellungspunkte kommen mit dem Auto-Care-Ausbau.
         </p>
       </Card>
-
+    ),
+    users: (
       <Card className="p-3">
         <p className="mb-2 flex items-center gap-2 text-sm font-semibold">
           <Users className="h-5 w-5" /> Benutzer und Rollen
@@ -129,7 +165,8 @@ function Entwicklung() {
         })}
         {toggleRole.isError && <p className="text-sm text-destructive">{String(toggleRole.error.message)}</p>}
       </Card>
-
+    ),
+    db: (
       <Card className="p-3">
         <p className="mb-2 flex items-center gap-2 text-sm font-semibold">
           <ShieldCheck className="h-5 w-5" /> Datenbank-Inhalt
@@ -143,6 +180,39 @@ function Entwicklung() {
           ))}
         </div>
       </Card>
+    ),
+  };
+
+  return (
+    <AppShell title="Entwickler" icon={Wrench}>
+      <button
+        onClick={() => setEdit(!edit)}
+        className="flex w-full items-center justify-center gap-2 rounded-xl border border-primary/60 bg-card py-2.5 text-sm font-semibold text-primary"
+      >
+        <SlidersHorizontal className="h-4 w-4" /> {edit ? "Fertig" : "Dashboard anpassen"}
+      </button>
+      {edit && (
+        <Card className="space-y-2 p-3 text-sm">
+          <p className="text-xs text-muted-foreground">Bereiche verschieben oder ausblenden. Wird auf diesem Gerät gemerkt.</p>
+          {layout.order.map((k, i) => {
+            const hidden = layout.hidden.includes(k);
+            return (
+              <div key={k} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg bg-secondary/60 px-2 py-1.5">
+                <span className={`min-w-0 truncate ${hidden ? "text-muted-foreground line-through" : ""}`}>{SECTIONS[k]}</span>
+                <div className="flex shrink-0 gap-1">
+                  <button aria-label={`${SECTIONS[k]} nach oben`} disabled={i === 0} onClick={() => move(k, -1)} className="rounded-full border p-2 disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
+                  <button aria-label={`${SECTIONS[k]} nach unten`} disabled={i === layout.order.length - 1} onClick={() => move(k, 1)} className="rounded-full border p-2 disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button>
+                  <button aria-label={`${SECTIONS[k]} ${hidden ? "einblenden" : "ausblenden"}`} onClick={() => toggleHidden(k)} className="rounded-full border p-2">{hidden ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
+                </div>
+              </div>
+            );
+          })}
+          <button onClick={() => saveLayout(DEFAULT_LAYOUT)} className="w-full rounded-lg border py-2 text-xs">Zurücksetzen</button>
+        </Card>
+      )}
+      {layout.order.filter((k) => !layout.hidden.includes(k)).map((k) => (
+        <div key={k}>{sections[k]}</div>
+      ))}
     </AppShell>
   );
 }
