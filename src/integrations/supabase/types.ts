@@ -101,6 +101,7 @@ export type Database = {
       }
       invites: {
         Row: {
+          assigned_role: Database["public"]["Enums"]["app_role"]
           created_at: string
           created_by: string
           expires_at: string
@@ -111,6 +112,7 @@ export type Database = {
           used_by: string | null
         }
         Insert: {
+          assigned_role?: Database["public"]["Enums"]["app_role"]
           created_at?: string
           created_by?: string
           expires_at?: string
@@ -121,6 +123,7 @@ export type Database = {
           used_by?: string | null
         }
         Update: {
+          assigned_role?: Database["public"]["Enums"]["app_role"]
           created_at?: string
           created_by?: string
           expires_at?: string
