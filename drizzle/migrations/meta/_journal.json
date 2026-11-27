@@ -106,6 +106,13 @@
       "when": 1795817881944,
       "tag": "0014_role_tasks_dev_only",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1795819816914,
+      "tag": "0015_restrict_reads_to_active_members",
+      "breakpoints": true
     }
   ]
 }
