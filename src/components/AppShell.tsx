@@ -13,6 +13,7 @@ import type { ReactNode } from "react";
 import { useAccess } from "@/lib/access";
 import { performSignOut } from "@/lib/sign-out";
 import { useApplySpace } from "@/components/SpaceDesign";
+import { Button } from "@/components/ui/button";
 
 const tabs = [
   { to: "/", label: "Home", icon: Home },
@@ -38,33 +39,35 @@ export function AppShell({
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col">
-      <div className="flex items-center justify-end gap-2 px-4 pt-3 text-xs text-muted-foreground">
+      <div className="flex min-h-14 items-center justify-end gap-3 px-5 pt-2 text-xs text-muted-foreground">
         <span className="truncate">{access?.displayName ?? ""}</span>
-        <button
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={() => performSignOut({ queryClient, navigate })}
           aria-label="Abmelden"
-          className="flex items-center gap-1 rounded-full border px-2 py-1"
+          className="gap-1.5 text-muted-foreground"
         >
           <LogOut className="h-3.5 w-3.5" />
           Abmelden
-        </button>
+        </Button>
       </div>
       {title && (
-        <header className="flex items-center justify-center gap-2 px-4 pb-3 pt-3">
+        <header className="flex items-center gap-3 px-5 pb-5 pt-2">
           {Icon && <Icon className="h-7 w-7 text-primary" />}
           <h1 className="text-xl font-bold">{title}</h1>
         </header>
       )}
       <main className="flex flex-1 flex-col gap-(--space-gap,20px) px-5 pb-28">{children}</main>
-      <nav className="fixed inset-x-0 bottom-0 border-t bg-background/95 backdrop-blur">
+      <nav aria-label="Hauptmenü" className="app-navigation fixed inset-x-0 bottom-0 z-40 border-t backdrop-blur-xl">
         <div className="mx-auto grid max-w-md grid-cols-5">
           {tabs.map(({ to, label, icon: I }) => (
             <Link
               key={to}
               to={to}
               activeOptions={{ exact: to === "/" }}
-              className="flex flex-col items-center gap-0.5 py-2 text-[11px] text-muted-foreground"
-              activeProps={{ className: "text-primary" }}
+              className="relative flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+              activeProps={{ className: "text-primary bg-primary/10 after:absolute after:inset-x-6 after:top-0 after:h-0.5 after:bg-primary" }}
             >
               <I className="h-5 w-5" />
               {label}
@@ -77,7 +80,7 @@ export function AppShell({
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border bg-card/80 backdrop-blur-md shadow-lg ${className}`}>{children}</div>;
+  return <div className={`space-panel rounded-lg border ${className}`}>{children}</div>;
 }
 
 export function Segmented({

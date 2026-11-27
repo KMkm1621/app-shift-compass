@@ -32,10 +32,10 @@ export const Route = createFileRoute("/_authenticated/")({
 });
 
 const tiles = [
-  { to: "/zeit", label: "Zeiterfassung", icon: Timer, cls: "bg-primary glow" },
+  { to: "/zeit", label: "Zeiterfassung", icon: Timer, cls: "text-primary" },
   { to: "/schichtplan", label: "Schichtplan", icon: CalendarDays, cls: "bg-early/20 border-early/60 text-early" },
   { to: "/maschinen", label: "Maschinen", icon: Users, cls: "bg-late/20 border-late/60 text-late" },
-  { to: "/stoerung", label: "Störung melden", icon: AlertTriangle, cls: "bg-destructive" },
+  { to: "/stoerung", label: "Störung melden", icon: AlertTriangle, cls: "text-destructive" },
   { to: "/linien", label: "Linienübersicht", icon: Layers, cls: "bg-warning/15 border-warning/60 text-warning" },
   { to: "/statistik", label: "Statistik", icon: BarChart3, cls: "bg-night/20 border-night/60 text-night" },
   { to: "/nachrichten", label: "Nachrichten", icon: Mail, cls: "bg-success/15 border-success/60 text-success" },
@@ -88,23 +88,23 @@ function Index() {
 
   return (
     <AppShell>
-      <div className="pt-4">
+      <div className="pb-1 pt-2">
         <div className="flex items-center gap-2">
-          <Factory className="h-10 w-10 text-primary" />
-          <h1 className="text-2xl font-bold">SchichtZeit App</h1>
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-primary/40 bg-primary/15"><Factory className="h-6 w-6 text-primary" /></div>
+          <h1 className="text-2xl font-bold">SchichtZeit</h1>
         </div>
-        <p className="mt-4 text-lg font-semibold">{greeting()}, {access?.displayName || "…"}</p>
+        <p className="mt-5 break-words text-lg font-semibold">{greeting()}, {access?.displayName || "…"}</p>
         <p className="text-muted-foreground">
           {shiftLabel ? `${shiftLabel}` : "Heute keine Schichtzeit eingetragen"}
           {mine?.line ? ` • Linie ${mine.line}` : ""}
         </p>
       </div>
 
-      <Card className={`p-3 ${open ? "border-primary glow" : ""}`}>
+      <Card className={`p-4 ${open ? "border-primary glow" : ""}`}>
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm text-muted-foreground">Heute erfasst</p>
-            <p className="text-2xl font-bold">{fmtHMin(summary.worked)}</p>
+             <p className="my-1 text-3xl font-bold tabular-nums">{fmtHMin(summary.worked)}</p>
             <p className="text-xs text-muted-foreground">
               Überstunden {fmtHMin(summary.overtime)} • Zuschläge{" "}
               {summary.totalEuro.toLocaleString("de-DE", {
@@ -114,13 +114,11 @@ function Index() {
               €
             </p>
           </div>
-          <span
-            className={`h-3 w-3 rounded-full ${open ? "bg-success" : "bg-muted-foreground"}`}
-          />
+          <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground"><span className={`h-2 w-2 rounded-full ${open ? "bg-success" : "bg-muted-foreground"}`} />{open ? "Läuft" : "Beendet"}</span>
         </div>
         <Link
           to="/zeit"
-          className="mt-2 flex items-center justify-center gap-1 rounded-lg bg-primary py-2 text-sm font-semibold glow"
+          className="mt-4 flex min-h-11 items-center justify-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
         >
           {open ? "Zeit läuft – öffnen" : "Arbeit beginnen"}
           <ChevronRight className="h-4 w-4" />
@@ -139,15 +137,15 @@ function Index() {
         </Card>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 pb-2">
         {[...tiles, ...extra].map(({ to, label, icon: I, cls }) => (
           <Link
             key={to}
             to={to}
-            className={`flex flex-col items-center gap-2 rounded-xl border py-4 text-sm font-medium ${cls}`}
+            className="dashboard-tile space-panel flex min-h-28 min-w-0 flex-col items-start justify-center gap-3 rounded-lg border p-4 text-sm font-semibold"
           >
-            <I className="h-7 w-7" />
-            {label}
+            <span className={`flex h-9 w-9 items-center justify-center rounded-md border ${cls}`}><I className="h-5 w-5" /></span>
+            <span className="max-w-full break-words">{label}</span>
           </Link>
         ))}
       </div>
