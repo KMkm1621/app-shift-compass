@@ -179,9 +179,10 @@ function Einstellungen() {
                 })}
               </div>
               <div className="grid grid-cols-2 gap-2">
-                 <label>von<input aria-label={`Zuschlagsbeginn ${x.name}`} className={`${field} mt-1`} type="time" disabled={!canEdit} value={x.von} onChange={(e) => set({ von: e.target.value })} /></label>
-                 <label>bis<input aria-label={`Zuschlagsende ${x.name}`} className={`${field} mt-1`} type="time" disabled={!canEdit} value={x.bis} onChange={(e) => set({ bis: e.target.value })} /></label>
+                 <label>Von (Uhr)<input aria-label={`Zuschlagsbeginn ${x.name}`} className={`${field} mt-1`} type="time" disabled={!canEdit} value={x.von} onChange={(e) => set({ von: e.target.value })} /></label>
+                 <label>Bis (Uhr)<input aria-label={`Zuschlagsende ${x.name}`} className={`${field} mt-1`} type="time" disabled={!canEdit} value={x.bis} onChange={(e) => set({ bis: e.target.value })} /></label>
               </div>
+              <p className="font-semibold text-primary">{x.von === x.bis ? "Gilt den ganzen Tag" : `Gilt von ${x.von} Uhr bis ${x.bis} Uhr${x.bis < x.von ? " (über Mitternacht)" : ""}`}</p>
                <label className="block">Steuerabzug (Schätzung) %
                  <input aria-label={`Steuerabzug ${x.name}`} className={`${field} mt-1`} type="number" min="0" max="100" step="0.1" disabled={!canEdit} value={x.steuer_pct ?? 0} onChange={(e) => set({ steuer_pct: Number(e.target.value) })} />
                </label>
