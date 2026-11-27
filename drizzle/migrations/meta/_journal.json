@@ -113,6 +113,13 @@
       "when": 1795819816914,
       "tag": "0015_restrict_reads_to_active_members",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795822018666,
+      "tag": "0016_add_dvd_role",
+      "breakpoints": true
     }
   ]
 }

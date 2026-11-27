@@ -455,6 +455,7 @@ export type Database = {
         | "schichtleitung"
         | "entwicklung"
         | "abteilungsleitung"
+        | "dvd"
       fault_status:
         | "gemeldet"
         | "in_bearbeitung"
@@ -592,6 +593,7 @@ export const Constants = {
         "schichtleitung",
         "entwicklung",
         "abteilungsleitung",
+        "dvd",
       ],
       fault_status: [
         "gemeldet",

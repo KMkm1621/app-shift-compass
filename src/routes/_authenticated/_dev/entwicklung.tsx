@@ -43,7 +43,7 @@ type Layout = { order: SectionKey[]; hidden: SectionKey[] };
 const DEFAULT_LAYOUT: Layout = { order: ["settings", "server", "users", "db"], hidden: [] };
 const LAYOUT_KEY = "schichtzeit-dev-layout";
 
-const ROLES: Role[] = ["mitarbeiter", "schichtleitung", "abteilungsleitung", "entwicklung"];
+const ROLES: Role[] = ["mitarbeiter", "schichtleitung", "abteilungsleitung", "dvd", "entwicklung"];
 
 function Entwicklung() {
   const { data: access } = useAccess();

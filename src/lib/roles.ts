@@ -9,11 +9,13 @@ export const ROLE_LABELS: Record<Role, string> = {
   schichtleitung: "Schichtleitung",
   abteilungsleitung: "Abteilungsleitung",
   entwicklung: "Entwicklung",
+  dvd: "DVD",
 };
 export const ROLE_PERMISSIONS: Record<Role, string[]> = {
   mitarbeiter: ["Eigene Arbeitszeiten und Berichte", "Störungen melden", "Zugewiesene Maschinen bearbeiten"],
   schichtleitung: ["Schichten und Mitarbeiter verwalten", "Mitarbeiter- und Schichtleitungsrollen vergeben", "Störungen bearbeiten", "Einstellungen und Berichte einsehen"],
   entwicklung: ["Alle Leitungsbereiche", "Rollen hinzufügen und entfernen", "Entwickler- und Datenbankverwaltung"],
+  dvd: ["Nur die Bereiche, die die Entwicklung je Konto freigibt"],
   abteilungsleitung: ["Leitungsübersicht, Schichtplanung und Mitarbeiterverwaltung", "Wochenberichte und Nachrichten", "Mitarbeiter- und Schichtleitungsrollen vergeben"],
 };
 

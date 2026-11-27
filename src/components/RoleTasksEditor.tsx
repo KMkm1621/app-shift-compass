@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getAccess } from "@/lib/access";
 import { roleTasksOptions, ROLE_LABELS, type Role, type RoleTasks } from "@/lib/roles";
 
-const ROLES: Role[] = ["mitarbeiter", "schichtleitung", "abteilungsleitung", "entwicklung"];
+const ROLES: Role[] = ["mitarbeiter", "schichtleitung", "abteilungsleitung", "dvd", "entwicklung"];
 const field = "w-full rounded-lg border bg-card px-2 py-1.5 text-xs outline-hidden";
 
 export function RoleTasksEditor() {

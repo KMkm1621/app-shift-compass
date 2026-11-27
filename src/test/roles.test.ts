@@ -66,4 +66,9 @@ describe("Rollenvergabe", () => {
     await expect(changeUserRole({ userId: "worker", role: "abteilungsleitung", enabled: true })).rejects.toThrow();
     expect(mocks.upsert).not.toHaveBeenCalled();
   });
+  it("Nur die Entwicklung darf die Rolle DVD vergeben", async () => {
+    mocks.access.mockResolvedValue({ userId: "lead", isDev: false, roles: ["schichtleitung"] });
+    await expect(changeUserRole({ userId: "worker", role: "dvd", enabled: true })).rejects.toThrow();
+    expect(mocks.upsert).not.toHaveBeenCalled();
+  });
 });
