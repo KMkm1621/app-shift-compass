@@ -14,4 +14,4 @@
 - KI-Erklärung der Zuschlagsbesteuerung läuft über eine authentifizierte Server-Funktion mit dem AI-Gateway-SDK; immer als Schätzung kennzeichnen, nie als Lohnabrechnung.
 - Developer dashboard layout (order/hidden sections) is a per-device view preference in localStorage; it holds no business data.
 - Developer DB editor edits rows through the normal signed-in client, so row-level security still decides what may change; never bypass it with a privileged key.
-- Space-design look (stars, nebula hues, spacing) is a per-device view preference in localStorage applied as CSS variables; no business data.
+- Space-design look (stars, galaxy brightness, spacing) is a per-device view preference in localStorage applied as CSS variables; no business data.

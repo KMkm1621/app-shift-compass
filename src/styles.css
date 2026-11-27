@@ -69,11 +69,11 @@
   --border: oklch(0.34 0.04 255);
   --input: oklch(0.34 0.04 255);
   --ring: oklch(0.6 0.2 255);
-  --space-star: oklch(0.98 0.01 250);
-  --space-star-blue: oklch(0.88 0.1 230);
-  --space-star-pink: oklch(0.9 0.08 330);
-  --space-nebula-top: oklch(0.5 0.18 var(--nebula-hue-1, 300) / 0.5);
-  --space-nebula-bottom: oklch(0.48 0.16 var(--nebula-hue-2, 230) / 0.45);
+  --space-star: oklch(0.98 0 0);
+  --space-star-blue: oklch(0.88 0 0);
+  --space-star-pink: oklch(0.9 0 0);
+  --space-background: oklch(0.08 0 0);
+  --space-image: url("/__l5e/assets-v1/0e2d73c7-3bae-4c1e-90f6-7969607282cf/monochrome-galaxy.webp");
   --surface: oklch(0.22 0.035 255 / 0.86);
   --navigation: oklch(0.18 0.03 255 / 0.94);
   --shadow-panel: 0 8px 28px oklch(0.08 0.025 255 / 0.22);
@@ -114,7 +114,7 @@
   &:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
 }
 
-/* Weltraum-Hintergrund: Sterne und Nebel, fest hinter allem */
+/* Monochrome Galaxie und Planeten, fest hinter allen Bedienflächen. */
 body::before,
 body::after {
   content: "";
@@ -143,11 +143,17 @@ body::before {
   animation: twinkle 6s ease-in-out infinite alternate;
 }
 body::after {
-  background:
-    radial-gradient(ellipse at 85% 12%, var(--space-nebula-top), transparent 65%),
-    radial-gradient(ellipse at 5% 85%, var(--space-nebula-bottom), transparent 65%);
+  background-image: var(--space-image);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: var(--galaxy-opacity, 1);
+  filter: grayscale(1);
 }
-body { background-attachment: fixed; isolation: isolate; }
+body { background-color: var(--space-background); background-attachment: fixed; isolation: isolate; }
+@media (min-aspect-ratio: 4/5) {
+  body::after { background-size: auto 100%; }
+}
 body > * { position: relative; z-index: 2; }
 @keyframes twinkle { from { opacity: calc(var(--stars, 1) * 0.8); } to { opacity: var(--stars, 1); } }
 @media (prefers-reduced-motion: reduce) { body::before { animation: none; } }
