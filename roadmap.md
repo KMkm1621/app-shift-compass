@@ -30,4 +30,5 @@
 - [x] Design farbiger machen
 - [x] Mehrere Zuschlagsfelder (frei definierbare Zuschläge)
 - [x] Feiertagsfeld: Zuschläge für genaue Feiertags-Datumswerte (mit Test geprüft)
-- [ ] Feiertagszuschläge: selbstbestimmte Zeiten und manueller Steuerabzug, Speicherung und Bericht prüfen
+- [x] Feiertagszuschläge: selbstbestimmte Zeiten und manueller Steuerabzug (mit Test geprüft)
+- [x] KI-Erklärung steuerfreier/steuerpflichtiger Zuschlagsanteile (Schätzung, keine Lohnabrechnung)

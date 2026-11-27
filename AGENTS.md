@@ -11,3 +11,4 @@
 
 - Store optional manual tax percentages with each extra surcharge in existing settings JSON; keep gross totals unchanged and label deductions as estimates, not payroll or legal tax-exemption decisions.
 - Calculate extra surcharges from the union of weekday and dated local-time windows, subtracting pauses; this prevents duplicate holiday pay and supports overnight windows.
+- KI-Erklärung der Zuschlagsbesteuerung läuft über eine authentifizierte Server-Funktion mit dem AI-Gateway-SDK; immer als Schätzung kennzeichnen, nie als Lohnabrechnung.

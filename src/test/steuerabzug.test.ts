@@ -23,7 +23,7 @@ const s = (steuer_pct?: number) => ({
       von: "00:00",
       bis: "00:00",
       daten: ["2026-12-25"],
-      steuer_pct,
+      ...(steuer_pct === undefined ? {} : { steuer_pct }),
     },
   ],
 });

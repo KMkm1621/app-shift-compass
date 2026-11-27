@@ -7,6 +7,7 @@ import { useAccess } from "@/lib/access";
 import { myWorkInRangeOptions, zuschlaegeOptions } from "@/lib/data";
 import { DAY, DEFAULT_ZUSCHLAEGE, fmtDate, fmtEuro, fmtHMin, isoWeek, summarise, weekLabel, weekStart } from "@/lib/time";
 import { supabase } from "@/integrations/supabase/client";
+import { KiErklaerung } from "@/components/KiErklaerung";
 
 export const Route = createFileRoute("/_authenticated/berichte")({
   head: () => meta("Wochenbericht – SchichtZeit", "Wochenbericht im Format DIN A6 erstellen und versenden."),
@@ -76,6 +77,7 @@ Keine Lohnabrechnung; keine Prüfung gesetzlicher Steuerfreiheit oder Sozialabga
 
   return (
     <AppShell title="Wochenbericht (DIN A6)" icon={FileText}>
+      <KiErklaerung entries={work?.entries ?? []} breaks={work?.breaks ?? []} zus={zus} />
       <div className="space-y-3 rounded-xl bg-paper p-4 text-paper-foreground">
         <div className="text-center">
           <p className="flex items-center justify-center gap-2 text-lg font-bold">
