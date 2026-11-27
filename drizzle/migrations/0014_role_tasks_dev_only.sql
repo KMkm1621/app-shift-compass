@@ -1,0 +1,3 @@
+CREATE POLICY "role tasks dev write insert" ON public.app_settings AS RESTRICTIVE FOR INSERT TO authenticated WITH CHECK (key <> 'rollen_aufgaben' OR public.has_role(auth.uid(), 'entwicklung'::public.app_role));
+CREATE POLICY "role tasks dev write update" ON public.app_settings AS RESTRICTIVE FOR UPDATE TO authenticated USING (key <> 'rollen_aufgaben' OR public.has_role(auth.uid(), 'entwicklung'::public.app_role)) WITH CHECK (key <> 'rollen_aufgaben' OR public.has_role(auth.uid(), 'entwicklung'::public.app_role));
+CREATE POLICY "role tasks dev write delete" ON public.app_settings AS RESTRICTIVE FOR DELETE TO authenticated USING (key <> 'rollen_aufgaben' OR public.has_role(auth.uid(), 'entwicklung'::public.app_role));

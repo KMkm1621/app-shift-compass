@@ -99,6 +99,13 @@
       "when": 1795811633660,
       "tag": "0013_tighten_area_write_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795817881944,
+      "tag": "0014_role_tasks_dev_only",
+      "breakpoints": true
     }
   ]
 }

@@ -21,3 +21,4 @@
 - A database trigger protects every existing role of developer accounts from deletion or reassignment, including changes through the DB editor; UI and mutation guards mirror this protection.
 - A profile trigger prevents developer-account deactivation, deletion and identity reassignment; this preserves administrative access through all signed-in editing paths.
 - Space-design look (stars, galaxy brightness, spacing) is a per-device view preference in localStorage applied as CSS variables; no business data.
+- Role task descriptions live in app_settings key rollen_aufgaben; restrictive RLS lets only development write them. They describe roles; real access stays with roles and areas.

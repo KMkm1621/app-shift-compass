@@ -1,4 +1,5 @@
 import { getAccess } from "@/lib/access";
+import { settingOptions } from "@/lib/data";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -34,3 +35,6 @@ export async function changeUserRole(input: { userId: string; role: Role; enable
     : await supabase.from("user_roles").delete().eq("user_id", input.userId).eq("role", input.role);
   if (result.error) throw new Error("Die Rollenänderung wurde nicht gespeichert. Bitte erneut versuchen.");
 }
+export type RoleTasks = Record<Role, string[]>;
+/** Editable task descriptions per role; stored in app_settings, writable only by development (RLS). */
+export const roleTasksOptions = settingOptions<RoleTasks>("rollen_aufgaben", ROLE_PERMISSIONS);

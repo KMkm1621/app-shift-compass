@@ -11,7 +11,8 @@ import { teamOptions } from "@/lib/data";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
-import { changeUserRole, ROLE_LABELS, ROLE_PERMISSIONS } from "@/lib/roles";
+import { changeUserRole, ROLE_LABELS, roleTasksOptions } from "@/lib/roles";
+import { RoleTasksEditor } from "@/components/RoleTasksEditor";
 import { AreaAssignment } from "@/components/AreaAssignment";
 
 export const Route = createFileRoute("/_authenticated/_dev/entwicklung")({
@@ -46,6 +47,7 @@ const ROLES: Role[] = ["mitarbeiter", "schichtleitung", "abteilungsleitung", "en
 
 function Entwicklung() {
   const { data: access } = useAccess();
+  const { data: roleTasks } = useQuery(roleTasksOptions);
   const queryClient = useQueryClient();
   const { data: team = [] } = useQuery(teamOptions);
 
@@ -181,11 +183,12 @@ function Entwicklung() {
               </div>}
               {permissionsFor === p.id && <div className="mt-3 space-y-2 text-xs">
                 <AreaAssignment person={p} />
-                {ROLES.filter(has).map((r) => <div key={r}><b>{ROLE_LABELS[r]}</b><ul className="list-disc pl-4 text-muted-foreground">{ROLE_PERMISSIONS[r].map((permission) => <li key={permission}>{permission}</li>)}</ul></div>)}
+                {ROLES.filter(has).map((r) => <div key={r}><b>{ROLE_LABELS[r]}</b><ul className="list-disc pl-4 text-muted-foreground">{(roleTasks?.[r] ?? []).map((permission) => <li key={permission}>{permission}</li>)}</ul></div>)}
               </div>}
             </div>
           );
         })}
+        {access?.isDev && <RoleTasksEditor />}
         {toggleRole.isError && <p className="text-sm text-destructive">{String(toggleRole.error.message)}</p>}
         {toggleRole.isSuccess && <p role="status" className="mt-2 text-xs text-success">Rolle gespeichert.</p>}
       </Card>
