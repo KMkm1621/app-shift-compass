@@ -23,6 +23,7 @@ import { schichtzeitenOptions, zuschlaegeOptions } from "@/lib/data";
 import { DEFAULT_SHIFTZEITEN, DEFAULT_ZUSCHLAEGE, type ExtraZuschlag } from "@/lib/time";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { SpaceDesignSettings } from "@/components/SpaceDesign";
 
 export const Route = createFileRoute("/_authenticated/einstellungen")({
   head: () => meta("Einstellungen – SchichtZeit", "Zuschläge, Schichtzeiten und Mitarbeiter verwalten."),
@@ -342,6 +343,7 @@ function Einstellungen() {
       >
         <LogOut className="h-4 w-4" /> Abmelden
       </button>
+      <SpaceDesignSettings />
     </AppShell>
   );
 }

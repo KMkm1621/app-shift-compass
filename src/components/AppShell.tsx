@@ -12,6 +12,7 @@ import {
 import type { ReactNode } from "react";
 import { useAccess } from "@/lib/access";
 import { performSignOut } from "@/lib/sign-out";
+import { useApplySpace } from "@/components/SpaceDesign";
 
 const tabs = [
   { to: "/", label: "Home", icon: Home },
@@ -33,6 +34,7 @@ export function AppShell({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: access } = useAccess();
+  useApplySpace();
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col">
@@ -53,7 +55,7 @@ export function AppShell({
           <h1 className="text-xl font-bold">{title}</h1>
         </header>
       )}
-      <main className="flex-1 space-y-5 px-5 pb-28">{children}</main>
+      <main className="flex flex-1 flex-col gap-(--space-gap,20px) px-5 pb-28">{children}</main>
       <nav className="fixed inset-x-0 bottom-0 border-t bg-background/95 backdrop-blur">
         <div className="mx-auto grid max-w-md grid-cols-5">
           {tabs.map(({ to, label, icon: I }) => (
