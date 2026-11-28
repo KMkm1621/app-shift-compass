@@ -7,6 +7,7 @@
 - [x] Zentrale Datenbank mit allen Bereichen: Profile, Rollen, Zeiterfassung, Pausen, Schichtplan, Maschinen, Störungen, Nachrichten, Berichte, Zuschlag-Einstellungen
 
 ## In Arbeit
+- [ ] Zwölf ausgewählte Sicherheitsmeldungen: Kontosperren für Maschinen, Pausen, Zeiteinträge, Nachrichten, Berichte und neue Störungsmeldungen durchsetzen und prüfen.
 - [x] Ausgewählte Sicherheitsmeldung: Störungsmeldungen nach Kontosperre gegen Bearbeitung abgesichert; installierte Regel mit vorübergehenden Meldungen geprüft (aktive Identität erlaubt, Identität ohne aktive Mitgliedschaft abgewiesen), 26 Rollen-/Bereichstests bestanden. Echtes gesperrtes Mitarbeiterkonto nicht vorhanden; bestehender offener Browser-Sperrtest bleibt.
 - [x] Ausgewählte Sicherheitsbefunde vom 28.11.: Berichte, Nachrichten, Schichten und Zeiten mit aktiver Lesefreigabe; Leitungsrechte nur für aktive Mitglieder; Rollenabfragen auf eigene Konten oder aktive Leitung beschränkt (acht Befunde). 34 Tests und Datenbankprüfungen bestanden; Eigentümerschutz erhalten.
 - [ ] Kontosperre mit tatsächlichem gesperrtem Konto im Browser nachprüfen: Testkonto abgelehnt; vorhandener Eigentümerzugang wird nicht für einen Sperrtest verändert.
