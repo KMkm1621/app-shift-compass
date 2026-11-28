@@ -141,6 +141,13 @@
       "when": 1795843159098,
       "tag": "0019_revoke_suspended_access_and_limit_role_lookup",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795843271164,
+      "tag": "0020_verify_suspended_access_guards",
+      "breakpoints": true
     }
   ]
 }
