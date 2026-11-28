@@ -134,6 +134,13 @@
       "when": 1795842968523,
       "tag": "0018_verify_profile_activation_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795843159098,
+      "tag": "0019_revoke_suspended_access_and_limit_role_lookup",
+      "breakpoints": true
     }
   ]
 }

@@ -7,6 +7,7 @@
 - [x] Zentrale Datenbank mit allen Bereichen: Profile, Rollen, Zeiterfassung, Pausen, Schichtplan, Maschinen, Störungen, Nachrichten, Berichte, Zuschlag-Einstellungen
 
 ## In Arbeit
+- [ ] Ausgewählte Sicherheitsbefunde vom 28.11.: Zugriffe gesperrter Konten auf Berichte, Nachrichten, Schichten, Zeiten, Einstellungen und Einladungen sperren; Rollenabfrage begrenzen und prüfen (acht Befunde)
 - [x] Ausgewählte Sicherheitsbefunde: Selbstfreischaltung gesperrter Konten auf Datenbankebene verhindern (zwei Befunde derselben Ursache)
 - [ ] Zwei ausgewählte Einladungsbefunde: Entscheidung des Eigentümers erforderlich, ob Schichtleitung weiterhin Schichtleitungs-Einladungen vergeben darf; bisher ausdrücklich erlaubt
 - [x] Abteilungsleitung in Rollenverwaltung und Einladungen ergänzt; Einladungsrolle gespeichert und erneut gelesen, Leitungsregeln erweitert
