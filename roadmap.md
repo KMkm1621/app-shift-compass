@@ -7,6 +7,8 @@
 - [x] Zentrale Datenbank mit allen Bereichen: Profile, Rollen, Zeiterfassung, Pausen, Schichtplan, Maschinen, Störungen, Nachrichten, Berichte, Zuschlag-Einstellungen
 
 ## In Arbeit
+- [x] Ausgewählte Sicherheitsbefunde: Selbstfreischaltung gesperrter Konten auf Datenbankebene verhindern (zwei Befunde derselben Ursache)
+- [ ] Zwei ausgewählte Einladungsbefunde: Entscheidung des Eigentümers erforderlich, ob Schichtleitung weiterhin Schichtleitungs-Einladungen vergeben darf; bisher ausdrücklich erlaubt
 - [x] Abteilungsleitung in Rollenverwaltung und Einladungen ergänzt; Einladungsrolle gespeichert und erneut gelesen, Leitungsregeln erweitert
 - [x] Bereichszuteilung je Konto eingebaut, gespeichert durch Entwickler und mit Seiten- und Datenzugriffsschutz; Entwicklerkonto gegen Einschränkung geprüft
 - [ ] Bereichszuteilung für normales Mitarbeiterkonto vollständig testen (kein weiteres Konto vorhanden; Testkonto abgelehnt)

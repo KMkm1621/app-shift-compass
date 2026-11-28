@@ -20,5 +20,6 @@
 - Invitation roles are persisted in protected invitation rows and consumed by the signup trigger, never taken from signup metadata; creation policies restrict developer invitations to developers.
 - A database trigger protects every existing role of developer accounts from deletion or reassignment, including changes through the DB editor; UI and mutation guards mirror this protection.
 - A profile trigger prevents developer-account deactivation, deletion and identity reassignment; this preserves administrative access through all signed-in editing paths.
+- A separate profile activation trigger permits status changes only by active developers; own-row updates cannot undo an administrative suspension.
 - Space-design look (stars, galaxy brightness, spacing) is a per-device view preference in localStorage applied as CSS variables; no business data.
 - Role task descriptions live in app_settings key rollen_aufgaben; restrictive RLS lets only development write them. They describe roles; real access stays with roles and areas.
