@@ -58,11 +58,11 @@ export function Invites() {
         <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Für wen? (z. B. Max)"
           aria-label="Name des neuen Mitarbeiters" className="w-full rounded-lg border bg-background px-3 py-2 text-sm" />
         <label className="block text-xs text-muted-foreground" htmlFor="invite-role">Rolle für neuen Mitarbeiter</label>
-        <Select value={role} onValueChange={(value) => { if (value === "mitarbeiter" || value === "schichtleitung" || ((value === "entwicklung" || value === "abteilungsleitung" || value === "dvd") && access?.isDev)) setRole(value); }}>
+        <Select value={role} onValueChange={(value) => { if (value === "mitarbeiter" || ((value === "schichtleitung" || value === "entwicklung" || value === "abteilungsleitung" || value === "dvd") && access?.isDev)) setRole(value); }}>
           <SelectTrigger id="invite-role" aria-label="Rolle für neuen Mitarbeiter"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="mitarbeiter">Mitarbeiter</SelectItem>
-            <SelectItem value="schichtleitung">Schichtleitung</SelectItem>
+            {access?.isDev && <SelectItem value="schichtleitung">Schichtleitung</SelectItem>}
             {access?.isDev && <SelectItem value="abteilungsleitung">Abteilungsleitung</SelectItem>}
             {access?.isDev && <SelectItem value="dvd">DVD</SelectItem>}
             {access?.isDev && <SelectItem value="entwicklung">Entwicklung</SelectItem>}

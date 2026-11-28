@@ -17,7 +17,7 @@
 - Role changes use the signed-in client with a fresh access lookup and idempotent conflict-safe assignment; database RLS remains authoritative to prevent privilege escalation and duplicate assignments.
 - Lead role delegation uses a separate INSERT-only RLS policy and the shared role mutation; it excludes developer targets and mirrors the permitted role scope in the UI.
 - Individual area overrides live in protected profile JSON; route guards, navigation and restrictive RLS mirror the area restrictions without replacing role or ownership checks. Developers always retain every area.
-- Invitation roles are persisted in protected invitation rows and consumed by the signup trigger, never taken from signup metadata; creation policies restrict developer invitations to developers.
+- Invitation roles are persisted in protected invitation rows and consumed by the signup trigger, never taken from signup metadata; creation policies let leads invite only the basic employee role; higher invitation roles require an active developer, because invitations are not bound to a recipient.
 - A database trigger protects every existing role of developer accounts from deletion or reassignment, including changes through the DB editor; UI and mutation guards mirror this protection.
 - A profile trigger prevents developer-account deactivation, deletion and identity reassignment; this preserves administrative access through all signed-in editing paths.
 - A separate profile activation trigger permits status changes only by active developers; own-row updates cannot undo an administrative suspension.

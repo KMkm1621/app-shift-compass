@@ -10,7 +10,7 @@
 - [x] Ausgewählte Sicherheitsbefunde vom 28.11.: Berichte, Nachrichten, Schichten und Zeiten mit aktiver Lesefreigabe; Leitungsrechte nur für aktive Mitglieder; Rollenabfragen auf eigene Konten oder aktive Leitung beschränkt (acht Befunde). 34 Tests und Datenbankprüfungen bestanden; Eigentümerschutz erhalten.
 - [ ] Kontosperre mit tatsächlichem gesperrtem Konto im Browser nachprüfen: Testkonto abgelehnt; vorhandener Eigentümerzugang wird nicht für einen Sperrtest verändert.
 - [x] Ausgewählte Sicherheitsbefunde: Selbstfreischaltung gesperrter Konten auf Datenbankebene verhindern (zwei Befunde derselben Ursache)
-- [ ] Zwei ausgewählte Einladungsbefunde: Entscheidung des Eigentümers erforderlich, ob Schichtleitung weiterhin Schichtleitungs-Einladungen vergeben darf; bisher ausdrücklich erlaubt
+- [x] Einladungslinks: Leitung lädt nur Mitarbeiter ein; höhere Rollen per Einladung nur durch Entwicklung (direkte Schichtleitungsvergabe bleibt)
 - [x] Abteilungsleitung in Rollenverwaltung und Einladungen ergänzt; Einladungsrolle gespeichert und erneut gelesen, Leitungsregeln erweitert
 - [x] Bereichszuteilung je Konto eingebaut, gespeichert durch Entwickler und mit Seiten- und Datenzugriffsschutz; Entwicklerkonto gegen Einschränkung geprüft
 - [ ] Bereichszuteilung für normales Mitarbeiterkonto vollständig testen (kein weiteres Konto vorhanden; Testkonto abgelehnt)
