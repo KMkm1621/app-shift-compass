@@ -169,6 +169,20 @@
       "when": 1795844458482,
       "tag": "0023_verify_fault_update_suspension_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795844673776,
+      "tag": "0024_revoke_selected_suspended_member_operations",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1795844770222,
+      "tag": "0025_verify_selected_suspension_operation_guards",
+      "breakpoints": true
     }
   ]
 }

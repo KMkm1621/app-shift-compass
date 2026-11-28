@@ -1,0 +1,14 @@
+CREATE POLICY "active machine inserts" ON public.machines AS RESTRICTIVE FOR INSERT TO authenticated WITH CHECK (public.is_active_member());
+CREATE POLICY "active machine updates" ON public.machines AS RESTRICTIVE FOR UPDATE TO authenticated USING (public.is_active_member()) WITH CHECK (public.is_active_member());
+CREATE POLICY "active break reads" ON public.work_breaks AS RESTRICTIVE FOR SELECT TO authenticated USING (public.is_active_member());
+CREATE POLICY "active break inserts" ON public.work_breaks AS RESTRICTIVE FOR INSERT TO authenticated WITH CHECK (public.is_active_member());
+CREATE POLICY "active break updates" ON public.work_breaks AS RESTRICTIVE FOR UPDATE TO authenticated USING (public.is_active_member()) WITH CHECK (public.is_active_member());
+CREATE POLICY "active break deletes" ON public.work_breaks AS RESTRICTIVE FOR DELETE TO authenticated USING (public.is_active_member());
+CREATE POLICY "active work inserts" ON public.work_entries AS RESTRICTIVE FOR INSERT TO authenticated WITH CHECK (public.is_active_member());
+CREATE POLICY "active work updates" ON public.work_entries AS RESTRICTIVE FOR UPDATE TO authenticated USING (public.is_active_member()) WITH CHECK (public.is_active_member());
+CREATE POLICY "active work deletes" ON public.work_entries AS RESTRICTIVE FOR DELETE TO authenticated USING (public.is_active_member());
+CREATE POLICY "active message inserts" ON public.messages AS RESTRICTIVE FOR INSERT TO authenticated WITH CHECK (public.is_active_member());
+CREATE POLICY "active message deletes" ON public.messages AS RESTRICTIVE FOR DELETE TO authenticated USING (public.is_active_member());
+CREATE POLICY "active report inserts" ON public.reports AS RESTRICTIVE FOR INSERT TO authenticated WITH CHECK (public.is_active_member());
+CREATE POLICY "active report updates" ON public.reports AS RESTRICTIVE FOR UPDATE TO authenticated USING (public.is_active_member()) WITH CHECK (public.is_active_member());
+CREATE POLICY "active fault inserts" ON public.faults AS RESTRICTIVE FOR INSERT TO authenticated WITH CHECK (public.is_active_member());
