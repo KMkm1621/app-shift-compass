@@ -2,6 +2,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Factory, LogIn, MailCheck, UserPlus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable";
+import { Button } from "@/components/ui/button";
 import { meta } from "@/components/AppShell";
 
 export const Route = createFileRoute("/auth")({
@@ -64,6 +66,22 @@ function Auth() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function appleSignIn() {
+    setBusy(true);
+    setError(null);
+    setInfo(null);
+    const result = await lovable.auth.signInWithOAuth("apple", {
+      redirect_uri: window.location.origin,
+    });
+    if (result.error) {
+      setBusy(false);
+      setError("Die Anmeldung mit Apple hat nicht geklappt. Bitte erneut versuchen oder mit E-Mail anmelden.");
+      return;
+    }
+    if (result.redirected) return; // Der Browser öffnet jetzt Apple.
+    await navigate({ to: "/", replace: true });
   }
 
   async function forgot() {
@@ -148,6 +166,25 @@ function Auth() {
           )}
           {busy ? "Bitte warten …" : mode === "signup" ? "Konto anlegen" : "Anmelden"}
         </button>
+
+        {mode === "login" && (
+          <>
+            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+              <span className="h-px flex-1 bg-border" />
+              oder
+              <span className="h-px flex-1 bg-border" />
+            </div>
+            <Button
+              type="button"
+              onClick={appleSignIn}
+              disabled={busy}
+              className="apple-signin-button h-12 w-full rounded-lg text-[21px] font-medium"
+            >
+              <img src="/apple-logo.svg" alt="" aria-hidden="true" className="h-6 w-auto" />
+              Mit Apple anmelden
+            </Button>
+          </>
+        )}
 
         <div className="flex items-center justify-between text-sm">
           {invite && (<button

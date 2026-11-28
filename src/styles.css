@@ -114,6 +114,15 @@
   &:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
 }
 
+/* "Mit Apple anmelden": Apple schreibt für diese Schaltfläche ein festes
+   Schwarz-Weiß-Design vor, unabhängig vom Aussehen der App. Deshalb gewinnt
+   diese Farbe gegen die sonstigen Schaltflächen-Farben. */
+@utility apple-signin-button {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  &:hover { background-color: #f2f2f2 !important; }
+}
+
 /* Monochrome Galaxie und Planeten, fest hinter allen Bedienflächen. */
 body::before,
 body::after {
