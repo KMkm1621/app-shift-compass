@@ -24,3 +24,4 @@
 - Lead authorization requires an active membership; restrictive read policies revoke personal history access immediately on suspension, and role-check RPCs allow only self or active leadership lookups to preserve legitimate role management without public enumeration.
 - Space-design look (stars, galaxy brightness, spacing) is a per-device view preference in localStorage applied as CSS variables; no business data.
 - Role task descriptions live in app_settings key rollen_aufgaben; restrictive RLS lets only development write them. They describe roles; real access stays with roles and areas.
+- Fault updates require active membership through a separate restrictive UPDATE policy with both USING and WITH CHECK; existing ownership, leadership and area rules cannot bypass suspension.
