@@ -18,17 +18,18 @@ export type Database = {
         Row: {
           key: string
           updated_at: string
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
-          value: Json
+          value: NonNullable<Json>
         }
         Update: {
           key?: string
           updated_at?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -47,6 +48,7 @@ export type Database = {
           status: Database["public"]["Enums"]["fault_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           description: string
           handled_by?: string | null
@@ -111,6 +113,7 @@ export type Database = {
           used_at: string | null
           used_by: string | null
         }
+        ComputedFields: never
         Insert: {
           assigned_role?: Database["public"]["Enums"]["app_role"]
           created_at?: string
@@ -140,6 +143,7 @@ export type Database = {
           machine_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           machine_id: string
           user_id: string
@@ -179,6 +183,7 @@ export type Database = {
           unit: string
           warn_pct: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -223,6 +228,7 @@ export type Database = {
           id: string
           kind: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           body: string
@@ -250,15 +256,16 @@ export type Database = {
       profiles: {
         Row: {
           active: boolean
-          area_access: Json
+          area_access: NonNullable<Json>
           created_at: string
           display_name: string
           id: string
           line: number | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
-          area_access?: Json
+          area_access?: NonNullable<Json>
           created_at?: string
           display_name?: string
           id: string
@@ -266,7 +273,7 @@ export type Database = {
         }
         Update: {
           active?: boolean
-          area_access?: Json
+          area_access?: NonNullable<Json>
           created_at?: string
           display_name?: string
           id?: string
@@ -278,15 +285,16 @@ export type Database = {
         Row: {
           created_at: string
           id: string
-          payload: Json
+          payload: NonNullable<Json>
           sent_at: string | null
           user_id: string
           week_start: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
-          payload: Json
+          payload: NonNullable<Json>
           sent_at?: string | null
           user_id: string
           week_start: string
@@ -294,7 +302,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           sent_at?: string | null
           user_id?: string
           week_start?: string
@@ -317,6 +325,7 @@ export type Database = {
           user_id: string
           work_date: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           line?: number | null
@@ -347,6 +356,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -367,6 +377,7 @@ export type Database = {
           starts_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ends_at?: string | null
           entry_id: string
@@ -407,6 +418,7 @@ export type Database = {
           starts_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           ends_at?: string | null
@@ -446,8 +458,8 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_active_member: { Args: never; Returns: boolean }
-      is_lead: { Args: never; Returns: boolean }
+      is_active_member: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_lead: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
       app_role:
