@@ -197,6 +197,20 @@
       "when": 1796168832525,
       "tag": "0027_verify_machine_assignment_suspension_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796169024347,
+      "tag": "0028_revoke_suspended_role_assignment",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796169056986,
+      "tag": "0029_verify_suspended_role_assignment_guard",
+      "breakpoints": true
     }
   ]
 }
