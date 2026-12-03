@@ -1,0 +1,73 @@
+/* FlutterGo motion kit — managed tokens, mirrors lib/motion/app_motion.dart.
+   Set the app's motion style on <html data-motion-style="soft|springy|cinematic|crisp">
+   (the same style as the mobile app's design/motion_plan.json "app.motion_style"). */
+:root {
+  --motion-xs: 100ms;
+  --motion-sm: 150ms;
+  --motion-md: 250ms;
+  --motion-lg: 350ms;
+  --motion-xl: 500ms;
+  --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --motion-stagger: 40ms;
+  --reveal-distance: 16px;
+  --reveal-scale: 1;
+  --reveal-duration: var(--motion-lg);
+  --reveal-ease: var(--ease-enter);
+  --press-scale: 0.97;
+}
+html[data-motion-style='soft'] { --reveal-distance: 10px; --reveal-duration: 450ms; }
+html[data-motion-style='springy'] { --reveal-distance: 22px; --reveal-ease: var(--ease-pop); --reveal-duration: 420ms; }
+html[data-motion-style='cinematic'] { --reveal-distance: 0px; --reveal-scale: 1.04; --reveal-duration: 650ms; --reveal-ease: cubic-bezier(0.16, 1, 0.3, 1); }
+html[data-motion-style='crisp'] { --reveal-distance: 8px; --reveal-duration: 220ms; --reveal-ease: var(--ease-standard); }
+
+/* Entrance: add .reveal; <Reveal> (components/motion.tsx) adds .is-in when it
+   enters the viewport. --i = stagger index (capped by the component).
+   Never a blank page: until <Reveal> is running (.is-armed), the entrance
+   plays by itself after a short wait, so a page whose scripts are slow,
+   blocked or broken still shows everything. */
+.reveal {
+  opacity: 0;
+  transform: translateY(var(--reveal-distance)) scale(var(--reveal-scale));
+  transition:
+    opacity var(--reveal-duration) var(--reveal-ease),
+    transform var(--reveal-duration) var(--reveal-ease);
+  transition-delay: calc(var(--i, 0) * var(--motion-stagger));
+  animation: fg-reveal var(--reveal-duration) var(--reveal-ease) calc(1.2s + var(--i, 0) * var(--motion-stagger)) both;
+}
+.reveal.is-armed { animation: none; }
+.reveal.is-in { opacity: 1; transform: none; }
+@keyframes fg-reveal { to { opacity: 1; transform: none; } }
+
+/* Feedback */
+.press { transition: transform var(--motion-sm) var(--ease-standard); }
+.press:active { transform: scale(var(--press-scale)); }
+.lift { transition: transform var(--motion-md) var(--ease-standard), box-shadow var(--motion-md) var(--ease-standard); }
+@media (hover: hover) {
+  .lift:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgb(0 0 0 / 0.10); }
+}
+
+/* Loading: skeletons in the exact final shapes */
+.skeleton {
+  background: linear-gradient(90deg, rgb(127 127 127 / 0.12) 0%, rgb(127 127 127 / 0.22) 50%, rgb(127 127 127 / 0.12) 100%);
+  background-size: 200% 100%;
+  animation: fg-shimmer 1.3s linear infinite;
+  border-radius: var(--app-radius-sm, 8px);
+}
+@keyframes fg-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* Small state changes */
+.pop-in { animation: fg-pop var(--motion-md) var(--ease-pop) both; }
+@keyframes fg-pop { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
+.fade-in { animation: fg-fade var(--motion-md) var(--ease-standard) both; }
+@keyframes fg-fade { from { opacity: 0; } to { opacity: 1; } }
+.shake { animation: fg-shake 360ms var(--ease-standard); }
+@keyframes fg-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; animation: none; }
+  .press, .lift, .press:active, .lift:hover { transition: none; transform: none; }
+  .skeleton, .pop-in, .fade-in, .shake { animation: none; }
+}

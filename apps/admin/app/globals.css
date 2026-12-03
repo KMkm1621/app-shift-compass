@@ -1,0 +1,57 @@
+/*
+ * SchichtZeit admin — same night-floor look as the mobile app.
+ * Kit stays in admin-kit.css; these tokens override the light rewrite of
+ * app-theme.css so the panel always matches the dark app.
+ */
+:root {
+  color-scheme: dark;
+  --app-primary: #2582f5;
+  --app-on-primary: #f4f6f9;
+  --app-secondary: #98a7bc;
+  --app-background: #111d2c;
+  --app-surface: #152337;
+  --app-text: #f4f6f9;
+  --app-muted: #98a7bc;
+  --app-border: #29394f;
+  --app-danger: #de4350;
+  --app-success: #61db69;
+  --app-font-heading: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --app-font-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --app-radius-sm: 7px;
+  --app-radius-md: 12px;
+  --app-radius-lg: 18px;
+}
+
+body {
+  background:
+    radial-gradient(ellipse 80% 50% at 15% 0%, rgba(37, 130, 245, 0.18), transparent 55%),
+    radial-gradient(ellipse 60% 40% at 90% 85%, rgba(229, 132, 197, 0.1), transparent 50%),
+    var(--app-background);
+  background-attachment: fixed;
+}
+
+.adm-main {
+  background: transparent;
+}
+
+.adm-card,
+.adm-stat {
+  background: color-mix(in srgb, var(--app-surface) 88%, transparent);
+  border-color: var(--app-border);
+  backdrop-filter: blur(10px);
+}
+
+.adm-stat-value {
+  letter-spacing: 0.02em;
+}
+
+.adm-page-header-title {
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.adm-btn-primary,
+.adm-btn[data-variant='primary'] {
+  background: var(--app-primary);
+  color: var(--app-on-primary);
+}

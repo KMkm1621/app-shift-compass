@@ -1,0 +1,33 @@
+name: auth_kit
+description: Auth Kit — tested sign-in, sign-up and verification flows for Flutter apps, played with the app's own words, colours and fonts and wired to its real auth.
+version: 1.0.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.9.0
+  flutter: '>=3.35.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # AppSignIn takes an app theme's Google Fonts faces by name (as the onboarding kit does)
+  google_fonts: ">=6.3.2 <10.0.0"
+
+flutter:
+  # The kit's three faces as the variable fonts the HTML serves (../fonts/*.woff2, converted by
+  # tool/woff2ttf.mjs; SIL OFL 1.1). The weight is set on the wght axis (AuFonts).
+  fonts:
+    - family: AuInter
+      fonts:
+        - asset: assets/fonts/Inter-Variable.ttf
+    - family: AuFraunces
+      fonts:
+        - asset: assets/fonts/Fraunces-Variable.ttf
+    - family: AuSpaceGrotesk
+      fonts:
+        - asset: assets/fonts/SpaceGrotesk-Variable.ttf
+  assets:
+    # craft.css's grain (tool/gen_grain.mjs)
+    - assets/img/grain.png
+    # aurora's grain (../img/grain.png)
+    - assets/img/aurora-grain.png

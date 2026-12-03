@@ -1,0 +1,297 @@
+import '../engine/model.dart';
+
+// variants/cat-productivity.js and variants/cat-productivity-2.js — Productivity, ported one for one
+// (PORTING.md), in the HTML order. Samples come from the splash kit presets.
+// Ported: the `scene` designs. au-productivity-shield (shield) and au-productivity-session (session)
+// wait for their layouts.
+const List<AuthDesign> productivityDesigns = [
+  AuthDesign(
+    id: 'au-productivity-board',
+    cat: 'productivity',
+    family: 'scene',
+    motif: 'productivity-board',
+    name: 'Board',
+    sample: 'pm',
+    stageTone: 'deep',
+    line:
+        'Three lanes and your card in the brand colour: its progress fills as you sign in, it is carried to Doing, lifted over the line while it sends and dropped into Done when you are in. An error sends it back, flagged.',
+    methods: ['google', 'apple', 'email'],
+    copy: {
+      'welcome': (
+        'Back to the board',
+        'Sign in and pick up the sprint where you left it.',
+      ),
+      'signin': (
+        'Welcome back',
+        'Your projects at {brand} are where you left them.',
+      ),
+      'signup': (
+        'Create your workspace',
+        'Plan, track and ship with your team.',
+      ),
+      'forgot': (
+        'Locked out?',
+        "If that email has an account, we'll send a code.",
+      ),
+      'verify': (
+        'Check your inbox',
+        'Enter the 6-digit code we sent. Then back to the sprint.',
+      ),
+      'reset': (
+        'Choose a new password',
+        'At least 8 characters. Your boards stay as they are.',
+      ),
+      'done': ('See your board', 'Your sprint, tasks and team in one view.'),
+    },
+    axes: AuAxes(
+      field: 'outlined',
+      label: 'float',
+      h: 48,
+      r: 8,
+      btn: 'solid',
+      loading: 'spinner',
+      success: 'check',
+      social: 'row',
+      logo: 'none',
+      type: 'sans',
+      strength: 'bar',
+      terms: 'notice',
+      errfx: 'grow',
+    ),
+  ),
+  AuthDesign(
+    id: 'au-productivity-pen',
+    cat: 'productivity',
+    family: 'scene',
+    motif: 'productivity-pen',
+    name: 'Notebook',
+    sample: 'notes',
+    line:
+        'An open notebook and a fountain pen: each field writes one more line of handwriting, the pen lifts while it sends, and a ribbon marker drops across the page when you are in. An error scribbles out the last line.',
+    methods: ['apple', 'google', 'email'],
+    copy: {
+      'welcome': (
+        'Pick up the pen',
+        'Your notebooks are waiting, on every device.',
+      ),
+      'signin': (
+        'Welcome back',
+        'Your notes at {brand} are just as you left them.',
+      ),
+      'signup': ('Start a notebook', 'Private, free, synced everywhere.'),
+      'forgot': (
+        "Can't sign in?",
+        "If there's an account for that email, we'll send a code.",
+      ),
+      'verify': (
+        'Check your email',
+        'Enter the 6-digit code we sent. Your notes stay private.',
+      ),
+      'reset': (
+        'Pick a new password',
+        'At least 8 characters. Your notebooks are untouched.',
+      ),
+      'done': ('Fresh page', 'Open a notebook or start writing.'),
+    },
+    axes: AuAxes(
+      field: 'underline',
+      label: 'float',
+      h: 52,
+      r: 0,
+      btn: 'solid',
+      loading: 'spinner',
+      success: 'check',
+      social: 'stack',
+      logo: 'none',
+      type: 'serif',
+      strength: 'rules',
+      terms: 'box',
+      errfx: 'grow',
+    ),
+  ),
+  AuthDesign(
+    id: 'au-productivity-notes',
+    cat: 'productivity',
+    family: 'scene',
+    motif: 'productivity-notes',
+    name: 'Clear the wall',
+    sample: 'tasks',
+    palette: {'primary': '#c9301f'},
+    line:
+        'Three sticky notes over a wire tray: each step ticks the next note with a marker, strikes it through and it flutters into the tray; the marker caps itself while it sends, and a check sticker lands on the clear wall when you are in.',
+    methods: ['google', 'apple', 'email'],
+    copy: {
+      'welcome': ('Clear your day', 'Tick it off, one task at a time.'),
+      'signin': (
+        'Welcome back',
+        'Your lists at {brand} are waiting to be ticked.',
+      ),
+      'signup': (
+        'Start a list',
+        'Inbox, Today and Upcoming, synced everywhere.',
+      ),
+      'forgot': (
+        'Forgot your password?',
+        "We'll email a code. Your tasks stay put.",
+      ),
+      'verify': ('Check your email', "Enter the code and we'll set up Today."),
+      'reset': ('New password', 'At least 8 characters.'),
+      'done': ('Inbox zero', 'Your lists at {brand} are ready.'),
+    },
+    axes: AuAxes(
+      stage: 'card',
+      field: 'filled',
+      label: 'float',
+      h: 50,
+      r: 10,
+      btn: 'solid',
+      social: 'row',
+      logo: 'none',
+      type: 'grotesk',
+      strength: 'bar',
+      terms: 'box',
+      errfx: 'grow',
+    ),
+  ),
+  AuthDesign(
+    id: 'au-productivity-flipcal',
+    cat: 'productivity',
+    family: 'scene',
+    motif: 'productivity-flipcal',
+    name: 'Flip calendar',
+    sample: 'calendar',
+    palette: {'primary': '#4453e0'},
+    line:
+        'A spiral desk calendar on its easel: each step flips a day over the rings, the next page hangs on the rings while it sends, and when you are in it falls to your day, a marker ring circles the date and the plan pops in.',
+    methods: ['google', 'apple', 'email'],
+    copy: {
+      'welcome': (
+        'Your week, sorted',
+        'Meetings, focus time and lunch on one page.',
+      ),
+      'signin': ('Welcome back', 'Your week at {brand} is lined up.'),
+      'signup': (
+        'Plan your week',
+        'Calendars, focus blocks and invites together.',
+      ),
+      'forgot': (
+        'Forgot your password?',
+        "We'll email a code. Your events are safe.",
+      ),
+      'verify': ('Check your email', 'Enter the code to sync your calendars.'),
+      'reset': ('New password', 'At least 8 characters.'),
+      'done': ("You're set", 'Your week at {brand} is ready.'),
+    },
+    axes: AuAxes(
+      stage: 'float',
+      field: 'outlined',
+      label: 'float',
+      h: 52,
+      r: 999,
+      btn: 'pill',
+      social: 'stack',
+      logo: 'none',
+      type: 'sans',
+      strength: 'bar',
+      terms: 'box',
+      errfx: 'nudge',
+    ),
+  ),
+  AuthDesign(
+    id: 'au-productivity-hourglass',
+    cat: 'productivity',
+    family: 'scene',
+    motif: 'productivity-hourglass',
+    name: 'Hourglass',
+    sample: 'focus',
+    stageTone: 'deep',
+    line:
+        'A glass hourglass in a turned wooden frame, sand in the brand colour: it runs as you sign in, the last grains fall while it sends, and when you are in the glass turns over for your first session and a ring of calm light opens.',
+    methods: ['apple', 'google', 'email'],
+    copy: {
+      'welcome': (
+        'Time to focus',
+        'Your sessions, streaks and sounds on every device.',
+      ),
+      'signin': (
+        'Welcome back',
+        'Your focus streak at {brand} is still going.',
+      ),
+      'signup': (
+        'Start focusing',
+        'Timed sessions, quiet sounds, honest stats.',
+      ),
+      'forgot': (
+        'Reset your password',
+        "We'll email you a code. Your streak is safe.",
+      ),
+      'verify': (
+        'Check your email',
+        'Enter the code to start your first session.',
+      ),
+      'reset': ('New password', 'At least 8 characters.'),
+      'done': ('Focus on', 'Your first session at {brand} is ready.'),
+    },
+    axes: AuAxes(
+      stage: 'card',
+      field: 'underline',
+      label: 'float',
+      h: 52,
+      r: 0,
+      btn: 'solid',
+      social: 'stack',
+      logo: 'none',
+      type: 'serif',
+      strength: 'rules',
+      terms: 'box',
+      errfx: 'grow',
+    ),
+  ),
+  AuthDesign(
+    id: 'au-productivity-scan',
+    cat: 'productivity',
+    family: 'scene',
+    motif: 'productivity-scan',
+    name: 'Scan',
+    sample: 'scanner',
+    palette: {'primary': '#d42a1f'},
+    line:
+        'A creased receipt askew on a desk under the viewfinder: each step locks a corner with a bracket in the brand colour, the scan line sweeps while it sends, and the page lifts flat, square and white with a PDF badge when you are in.',
+    methods: ['apple', 'google', 'email'],
+    copy: {
+      'welcome': (
+        'Scan anything',
+        'Receipts, contracts and notes, straight to PDF.',
+      ),
+      'signin': (
+        'Welcome back',
+        'Your scans at {brand} are filed and searchable.',
+      ),
+      'signup': (
+        'Save your scans',
+        'Every scan, sharp and searchable everywhere.',
+      ),
+      'forgot': (
+        'Forgot your password?',
+        "We'll email a code. Your scans stay safe.",
+      ),
+      'verify': ('Check your email', 'Enter the code to unlock your scans.'),
+      'reset': ('New password', 'At least 8 characters.'),
+      'done': ('Scanned and saved', 'Your scans at {brand} are ready.'),
+    },
+    axes: AuAxes(
+      stage: 'sheet',
+      field: 'shadow',
+      label: 'float',
+      h: 54,
+      r: 16,
+      btn: 'solid',
+      social: 'stack',
+      logo: 'none',
+      type: 'grotesk',
+      strength: 'bar',
+      terms: 'notice',
+      errfx: 'grow',
+    ),
+  ),
+];

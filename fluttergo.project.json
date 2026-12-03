@@ -1,0 +1,37 @@
+{
+  "name": "Bitte Genau Diese Zusammensetzung Bauen File",
+  "version": 1,
+  "modules": {
+    "mobile": {
+      "enabled": true,
+      "framework": "flutter",
+      "path": "."
+    },
+    "admin": {
+      "enabled": true,
+      "framework": "nextjs",
+      "path": "apps/admin"
+    },
+    "website": {
+      "enabled": false,
+      "framework": "nextjs",
+      "path": "apps/website"
+    },
+    "landing": {
+      "enabled": false,
+      "framework": "nextjs",
+      "path": "apps/landing"
+    },
+    "backend": {
+      "enabled": false,
+      "framework": "node",
+      "path": "services/backend"
+    }
+  },
+  "shared": {
+    "apiContractPath": "packages/api-contracts/openapi.json",
+    "sharedContextPath": "packages/project-context",
+    "designSystemPath": "DESIGN.md"
+  },
+  "activeModuleId": "mobile"
+}

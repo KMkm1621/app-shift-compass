@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+next-env.d.ts
+
+# Secrets. Next.js loads .env, .env.local, .env.production and .env.development,
+# so ignoring only .env.local leaves real credentials committable. The template
+# is re-included because it must be in the repo.
+.env
+.env.*
+!.env.example

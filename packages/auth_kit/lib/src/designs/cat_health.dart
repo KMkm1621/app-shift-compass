@@ -1,0 +1,296 @@
+import '../engine/model.dart';
+
+// variants/cat-health.js and variants/cat-health-2.js: the health designs, ported one for one (PORTING.md).
+// Ported: the scene and scenePhone designs (barbell, cairn, laces, mat, bottle, mugs).
+// au-health-sleep (aurora) and au-health-ring (constellation) wait for their layouts.
+const List<AuthDesign> healthDesigns = [
+  AuthDesign(
+    id: 'au-health-barbell',
+    cat: 'health',
+    family: 'scene',
+    motif: 'health-barbell',
+    name: 'Barbell',
+    sample: 'gym',
+    stageTone: 'deep',
+    line:
+        'A barbell on a wooden platform under one spotlight: bumper plates in the brand colour slide on as you fill the form, the bar breaks from the floor while it sends and drives overhead in a puff of chalk when you are in.',
+    methods: ['apple', 'google', 'email'],
+    copy: {
+      'welcome': ('Ready to train?', 'Sign in and pick up where you left off.'),
+      'signin': ('Welcome back', 'Your plan at {brand} is ready.'),
+      'signup': (
+        'Start your plan',
+        "Tell us your goal and we'll build your weeks.",
+      ),
+      'forgot': (
+        "Can't sign in?",
+        "If that email has an account, we'll send a code.",
+      ),
+      'verify': (
+        'One more rep',
+        "Enter the 6-digit code we sent. Then let's train.",
+      ),
+      'reset': (
+        'Fresh password',
+        'At least 8 characters. Your plan and lifts are kept.',
+      ),
+      'done': ("Let's train", "Today's workout is ready when you are."),
+    },
+    axes: AuAxes(
+      field: 'shadow',
+      label: 'float',
+      h: 52,
+      r: 6,
+      btn: 'solid',
+      loading: 'spinner',
+      success: 'check',
+      social: 'row',
+      logo: 'none',
+      type: 'grotesk',
+      strength: 'rules',
+      terms: 'box',
+      errfx: 'grow',
+    ),
+  ),
+  AuthDesign(
+    id: 'au-health-cairn',
+    cat: 'health',
+    family: 'scene',
+    motif: 'health-cairn',
+    name: 'Cairn',
+    sample: 'meditate',
+    stageTone: 'light',
+    line:
+        'Stones balanced on a rock in still water, a pale sun breathing behind: a stone is set with each step of the form, the top one wavers while it sends, and settles with a ring across the water when you are in.',
+    methods: ['apple', 'google', 'email'],
+    copy: {
+      'welcome': ('Take a breath', 'Sign in and your sessions are right here.'),
+      'signin': ('Welcome back', 'Settle in. Your practice is saved.'),
+      'signup': ('Begin gently', "A few minutes a day. We'll keep your place."),
+      'forgot': (
+        'It happens',
+        "If that email has an account, we'll send a code.",
+      ),
+      'verify': (
+        'Take your time',
+        "Enter the 6-digit code we sent, whenever you're ready.",
+      ),
+      'reset': (
+        'A new password',
+        'At least 8 characters. Your sessions are safe.',
+      ),
+      'done': ('Find a quiet spot', 'Your next session is ready when you are.'),
+    },
+    axes: AuAxes(
+      field: 'underline',
+      label: 'float',
+      h: 52,
+      r: 999,
+      btn: 'pill',
+      loading: 'spinner',
+      success: 'check',
+      social: 'stack',
+      logo: 'none',
+      type: 'serif',
+      strength: 'bar',
+      terms: 'notice',
+      errfx: 'grow',
+    ),
+  ),
+  AuthDesign(
+    id: 'au-health-laces',
+    cat: 'health',
+    family: 'scene',
+    motif: 'health-laces',
+    name: 'Laces',
+    sample: 'run',
+    stageTone: 'deep',
+    line:
+        'A running shoe in the brand colour, side on, on a dark stage: the lace crosses up the eyelets pair by pair as you fill the form, the bow pulls tight and the heel lifts while it sends, and when you are in it springs off in a puff of dust.',
+    methods: ['apple', 'google', 'email'],
+    copy: {
+      'welcome': ('Lace up', 'Sign in and your next run is ready to start.'),
+      'signin': (
+        'Back for more?',
+        'Your runs and routes at {brand} are synced.',
+      ),
+      'signup': (
+        'Start your log',
+        'Every run counts, from the very first kilometre.',
+      ),
+      'forgot': (
+        'Forgot your password?',
+        "Enter your email and we'll send a code.",
+      ),
+      'verify': ('Check your email', 'Enter the code, then get out the door.'),
+      'reset': (
+        'A new password',
+        'At least 8 characters. Your streak is safe.',
+      ),
+      'done': (
+        'Ready, set',
+        'You are in. Today looks like a good day for a run.',
+      ),
+    },
+    axes: AuAxes(
+      stage: 'sheet',
+      field: 'filled',
+      label: 'float',
+      h: 54,
+      r: 10,
+      btn: 'solid',
+      social: 'stack',
+      logo: 'none',
+      type: 'grotesk',
+      strength: 'bar',
+      terms: 'box',
+      errfx: 'grow',
+    ),
+  ),
+  AuthDesign(
+    id: 'au-health-mat',
+    cat: 'health',
+    family: 'scene',
+    motif: 'health-mat',
+    name: 'The mat',
+    sample: 'yoga',
+    stageTone: 'light',
+    line:
+        'In a rounded card, a yoga mat in the brand colour rolled on a wooden floor by an arched window: it unrolls in three pushes as you fill the form, the window light warms across it while it sends, and when you are in it lies flat and a block settles.',
+    methods: ['apple', 'google', 'email'],
+    copy: {
+      'welcome': (
+        'Roll out your mat',
+        'Sign in for today’s class and your saved flows.',
+      ),
+      'signin': (
+        'Welcome back',
+        'Your practice at {brand} picks up where you paused.',
+      ),
+      'signup': (
+        'Begin your practice',
+        'Ten minutes a day. Classes for every body.',
+      ),
+      'forgot': ('Forgot your password?', "No rush. We'll email you a code."),
+      'verify': (
+        'Check your email',
+        'Enter the code we sent, then breathe out.',
+      ),
+      'reset': (
+        'A new password',
+        'At least 8 characters. Your flows stay saved.',
+      ),
+      'done': (
+        'Your mat is ready',
+        'You are in. Today’s class starts when you do.',
+      ),
+    },
+    axes: AuAxes(
+      stage: 'card',
+      field: 'outlined',
+      label: 'float',
+      h: 50,
+      r: 999,
+      btn: 'pill',
+      social: 'row',
+      logo: 'none',
+      type: 'serif',
+      strength: 'rules',
+      terms: 'notice',
+      errfx: 'nudge',
+    ),
+  ),
+  AuthDesign(
+    id: 'au-health-bottle',
+    cat: 'health',
+    family: 'scene',
+    motif: 'health-bottle',
+    name: 'Water bottle',
+    sample: 'habits',
+    stageTone: 'light',
+    line:
+        'A clear water bottle with the day’s times down its side, floating large on the welcome and done: each step of the form fills it to the next mark, it fizzes while it sends, and when you are in the cap in the brand colour twists on.',
+    methods: ['email', 'apple', 'google'],
+    copy: {
+      'welcome': (
+        'One glass at a time',
+        'Sign in to keep today’s streak going.',
+      ),
+      'signin': (
+        'Welcome back',
+        'Your habits at {brand} are waiting for today’s tick.',
+      ),
+      'signup': (
+        'Start a small habit',
+        'Pick one thing. We’ll remind you, kindly.',
+      ),
+      'forgot': (
+        'Forgot your password?',
+        "Enter your email and we'll send a code.",
+      ),
+      'verify': (
+        'Check your email',
+        'Enter the six digits. Your streak can wait a minute.',
+      ),
+      'reset': (
+        'A new password',
+        'At least 8 characters. No streaks were lost.',
+      ),
+      'done': ('Streak kept', 'You are in. One small win already.'),
+    },
+    axes: AuAxes(
+      stage: 'float',
+      field: 'shadow',
+      label: 'above',
+      h: 52,
+      r: 14,
+      btn: 'solid',
+      social: 'row',
+      logo: 'none',
+      type: 'sans',
+      strength: 'bar',
+      terms: 'box',
+      errfx: 'grow',
+    ),
+  ),
+  AuthDesign(
+    id: 'au-health-mugs',
+    cat: 'health',
+    family: 'scenePhone',
+    motif: 'health-mugs',
+    name: 'Two mugs',
+    sample: 'mental',
+    stageTone: 'deep',
+    palette: {'band': '#3a2d5c'},
+    line:
+        'A small table at night under a lamp in the brand colour, one mug waiting: a second mug slides in as you type your number, each digit of the code lifts their steam toward each other, and when you are in the threads curl into a heart.',
+    methods: ['phone', 'apple', 'google'],
+    copy: {
+      'phone': (
+        'Someone is listening',
+        "Your number stays private. We'll text a code.",
+      ),
+      'verify': (
+        'Enter the code',
+        'Six digits, then a counsellor is a message away.',
+      ),
+      'done': (
+        'We’re glad you’re here',
+        'You are in. Talk when you are ready.',
+      ),
+    },
+    axes: AuAxes(
+      stage: 'sheet',
+      field: 'underline',
+      label: 'above',
+      h: 56,
+      r: 0,
+      btn: 'pill',
+      social: 'row',
+      code: 'box',
+      logo: 'none',
+      type: 'serif',
+      terms: 'notice',
+    ),
+  ),
+];
