@@ -42,20 +42,20 @@
 }
 
 :root {
-  --radius: 0.625rem;
+  --radius: 0.5rem;
   --background: oklch(0.16 0.03 255);
   --foreground: oklch(0.97 0.005 250);
-  --card: oklch(0.24 0.05 260);
+  --card: oklch(0.235 0.018 255);
   --card-foreground: oklch(0.97 0.005 250);
   --popover: oklch(0.23 0.035 255);
   --popover-foreground: oklch(0.97 0.005 250);
-  --primary: oklch(0.6 0.2 255);
+  --primary: oklch(0.64 0.19 255);
   --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.27 0.04 255);
+  --secondary: oklch(0.27 0.022 255);
   --secondary-foreground: oklch(0.97 0.005 250);
-  --muted: oklch(0.27 0.04 255);
-  --muted-foreground: oklch(0.72 0.03 250);
-  --accent: oklch(0.32 0.1 265);
+  --muted: oklch(0.27 0.022 255);
+  --muted-foreground: oklch(0.76 0.018 250);
+  --accent: oklch(0.3 0.04 255);
   --accent-foreground: oklch(0.97 0.005 250);
   --destructive: oklch(0.58 0.22 25);
   --destructive-foreground: oklch(0.99 0 0);
@@ -66,18 +66,22 @@
   --late: oklch(0.75 0.13 230);
   --paper: oklch(0.99 0 0);
   --paper-foreground: oklch(0.15 0.01 250);
-  --border: oklch(0.34 0.04 255);
-  --input: oklch(0.34 0.04 255);
+  --border: oklch(0.38 0.022 255 / 0.65);
+  --input: oklch(0.4 0.022 255);
   --ring: oklch(0.6 0.2 255);
   --space-star: oklch(0.98 0 0);
   --space-star-blue: oklch(0.88 0 0);
   --space-star-pink: oklch(0.9 0 0);
   --space-background: oklch(0.08 0 0);
   --space-image: url("/__l5e/assets-v1/0e2d73c7-3bae-4c1e-90f6-7969607282cf/monochrome-galaxy.webp");
-  --surface: oklch(0.22 0.035 255 / 0.86);
-  --navigation: oklch(0.18 0.03 255 / 0.94);
-  --shadow-panel: 0 8px 28px oklch(0.08 0.025 255 / 0.22);
+  --surface: oklch(0.225 0.02 255 / 0.94);
+  --navigation: oklch(0.18 0.02 255 / 0.96);
+  --shadow-panel: 0 8px 28px oklch(0.08 0.025 255 / 0.16);
   --shadow-navigation: 0 -4px 24px oklch(0.08 0.025 255 / 0.2);
+  --apple-surface: oklch(1 0 0);
+  --apple-foreground: oklch(0 0 0);
+  --apple-hover: oklch(0.96 0 0);
+  --shadow-action: 0 4px 16px color-mix(in oklab, var(--primary) 18%, transparent);
 }
 
 @layer base {
@@ -93,7 +97,7 @@
 }
 
 @utility glow {
-  box-shadow: 0 0 24px -4px color-mix(in oklab, var(--primary) 70%, transparent);
+  box-shadow: var(--shadow-action);
 }
 
 @utility space-panel {
@@ -109,8 +113,8 @@
 }
 
 @utility dashboard-tile {
-  transition: background-color 180ms ease, border-color 180ms ease;
-  &:hover { background-color: var(--accent); }
+  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+  &:hover { background-color: var(--accent); border-color: var(--primary); transform: translateY(-2px); }
   &:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
 }
 
@@ -118,9 +122,9 @@
    Schwarz-Weiß-Design vor, unabhängig vom Aussehen der App. Deshalb gewinnt
    diese Farbe gegen die sonstigen Schaltflächen-Farben. */
 @utility apple-signin-button {
-  background-color: #ffffff !important;
-  color: #000000 !important;
-  &:hover { background-color: #f2f2f2 !important; }
+  background-color: var(--apple-surface) !important;
+  color: var(--apple-foreground) !important;
+  &:hover { background-color: var(--apple-hover) !important; }
 }
 
 /* Monochrome Galaxie und Planeten, fest hinter allen Bedienflächen. */
@@ -164,5 +168,21 @@ body { background-color: var(--space-background); background-attachment: fixed; 
   body::after { background-size: auto 100%; }
 }
 body > * { position: relative; z-index: 2; }
+body:has(.auth-page)::after { filter: grayscale(1) brightness(0.4); }
+body:has(.auth-page)::before { animation: none; opacity: 0.3; }
 @keyframes twinkle { from { opacity: calc(var(--stars, 1) * 0.8); } to { opacity: var(--stars, 1); } }
-@media (prefers-reduced-motion: reduce) { body::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  .dashboard-tile { transition: none; }
+  .dashboard-tile:hover { transform: none; }
+}
+
+@layer base {
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), select, textarea {
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+  }
+  input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}

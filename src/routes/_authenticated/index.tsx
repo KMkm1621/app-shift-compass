@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
-  Factory,
   Timer,
   CalendarDays,
   Users,
@@ -12,6 +11,8 @@ import {
   ShieldCheck,
   Wrench,
   ChevronRight,
+  ArrowUpRight,
+  Play,
 } from "lucide-react";
 import { AppShell, Card, meta } from "@/components/AppShell";
 import { useAccess } from "@/lib/access";
@@ -26,6 +27,7 @@ import {
 import { DEFAULT_ZUSCHLAEGE, fmtHMin, summarise } from "@/lib/time";
 import { useQuery } from "@tanstack/react-query";
 import { canOpenArea } from "@/lib/areas";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/")({
   head: () => meta("SchichtZeit – Start", "Zeiterfassung und Schichtplanung für die Druckerei."),
@@ -63,7 +65,6 @@ function Index() {
   const open = work?.open ?? null;
   const summary = summarise(work?.entries ?? [], work?.breaks ?? [], now, zuschlaege ?? DEFAULT_ZUSCHLAEGE);
 
-  const today = new Date().toISOString().slice(0, 10);
   const mine = (team ?? []).find((p) => p.id === access?.userId);
   const openFaults = (faults ?? []).filter((f) => f.status !== "behoben").length;
 
@@ -89,41 +90,40 @@ function Index() {
 
   return (
     <AppShell>
-      <div className="pb-1 pt-2">
-        <div className="flex items-center gap-2">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-primary/40 bg-primary/15"><Factory className="h-6 w-6 text-primary" /></div>
-          <h1 className="text-2xl font-bold">SchichtZeit</h1>
-        </div>
-        <p className="mt-5 break-words text-lg font-semibold">{greeting()}, {access?.displayName || "…"}</p>
-        <p className="text-muted-foreground">
+      <div className="pb-1 pt-1">
+        <p className="mb-2 text-xs font-medium text-muted-foreground">{new Date(now).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })}</p>
+        <h1 className="break-words text-2xl font-bold">{greeting()},<br />{access?.displayName || "…"}</h1>
+        <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          {shiftLabel && <span className="h-1.5 w-1.5 rounded-full bg-primary" />}
           {shiftLabel ? `${shiftLabel}` : "Heute keine Schichtzeit eingetragen"}
           {mine?.line ? ` • Linie ${mine.line}` : ""}
         </p>
       </div>
 
-      <Card className={`p-4 ${open ? "border-primary glow" : ""}`}>
+      <Card className={`overflow-hidden p-5 ${open ? "border-primary/60 glow" : ""}`}>
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm text-muted-foreground">Heute erfasst</p>
-             <p className="my-1 text-3xl font-bold tabular-nums">{fmtHMin(summary.worked)}</p>
-            <p className="text-xs text-muted-foreground">
-              Überstunden {fmtHMin(summary.overtime)} • Zuschläge{" "}
+             <p className="my-2 text-4xl font-bold tabular-nums">{fmtHMin(summary.worked)}</p>
+          </div>
+          <span className="flex shrink-0 items-center gap-1.5 self-start rounded-full border bg-secondary/60 px-2.5 py-1 text-xs text-muted-foreground"><span className={`h-1.5 w-1.5 rounded-full ${open ? "bg-success" : "bg-muted-foreground"}`} />{open ? "Läuft" : "Beendet"}</span>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-4 border-t pt-4">
+          <div><p className="text-xs text-muted-foreground">Überstunden</p><p className="mt-1 text-base font-semibold tabular-nums">{fmtHMin(summary.overtime)}</p></div>
+          <div className="border-l pl-4"><p className="text-xs text-muted-foreground">Zuschläge</p><p className="mt-1 text-base font-semibold tabular-nums text-success">
               {summary.totalEuro.toLocaleString("de-DE", {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
               })}{" "}
               €
-            </p>
-          </div>
-          <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground"><span className={`h-2 w-2 rounded-full ${open ? "bg-success" : "bg-muted-foreground"}`} />{open ? "Läuft" : "Beendet"}</span>
+            </p></div>
         </div>
-        {canOpenArea(access, "/zeit") && <Link
+        {canOpenArea(access, "/zeit") && <Button asChild className="mt-5 h-12 w-full justify-between rounded-lg px-4 font-semibold"><Link
           to="/zeit"
-          className="mt-4 flex min-h-11 items-center justify-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
         >
-          {open ? "Zeit läuft – öffnen" : "Arbeit beginnen"}
+          <span className="flex items-center gap-2"><Play className="h-4 w-4" />{open ? "Zeit läuft – öffnen" : "Arbeit beginnen"}</span>
           <ChevronRight className="h-4 w-4" />
-        </Link>}
+        </Link></Button>}
       </Card>
 
       {access?.isLead && canOpenArea(access, "/leitung") && openFaults > 0 && (
@@ -138,18 +138,21 @@ function Index() {
         </Card>
       )}
 
+      <section aria-label="Arbeitsbereiche">
+      <h2 className="mb-3 text-sm font-semibold text-muted-foreground">Ihre Bereiche</h2>
       <div className="grid grid-cols-2 gap-3 pb-2">
         {[...tiles, ...extra].filter(({ to }) => canOpenArea(access, to)).map(({ to, label, icon: I, cls }) => (
           <Link
             key={to}
             to={to}
-            className="dashboard-tile space-panel flex min-h-28 min-w-0 flex-col items-start justify-center gap-3 rounded-lg border p-4 text-sm font-semibold"
+            className="dashboard-tile space-panel group flex min-h-28 min-w-0 flex-col items-start justify-between gap-3 rounded-lg border p-4 text-sm font-semibold"
           >
-            <span className={`flex h-9 w-9 items-center justify-center rounded-md border ${cls}`}><I className="h-5 w-5" /></span>
+            <span className="flex w-full items-center justify-between"><span className={`flex h-9 w-9 items-center justify-center rounded-lg border ${cls}`}><I className="h-5 w-5" strokeWidth={1.8} /></span><ArrowUpRight className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-primary" /></span>
             <span className="max-w-full break-words">{label}</span>
           </Link>
         ))}
       </div>
+      </section>
     </AppShell>
   );
 }

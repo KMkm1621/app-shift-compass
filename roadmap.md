@@ -1,6 +1,7 @@
 # SchichtZeit – Arbeitsstand
 
 ## Erledigt
+- [x] Erscheinungsbild modernisiert: gemeinsame Kopfzeile, ruhigere Bedienflächen, klarere Startübersicht, Menüleiste und Anmeldung; Daten- und Zugriffsregeln unverändert.
 - [x] Grundlayout und Farben nach Vorlage (10 Bildschirme)
 - [x] Lovable Cloud zugeschaltet (Datenbank, Anmeldung, Server)
 - [x] E-Mail-Anmeldung eingeschaltet

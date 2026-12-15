@@ -13,7 +13,7 @@ export const Route = createFileRoute("/auth")({
 });
 
 const field =
-  "w-full rounded-lg border bg-card px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring";
+  "h-12 w-full rounded-lg border bg-background/70 px-3 text-base outline-none focus:ring-2 focus:ring-ring";
 
 function Auth() {
   const navigate = useNavigate();
@@ -97,16 +97,17 @@ function Auth() {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5 py-10">
-      <div className="mb-6 flex flex-col items-center gap-2 text-center">
-        <Factory className="h-12 w-12 text-primary" />
-        <h1 className="text-2xl font-bold">SchichtZeit</h1>
-        <p className="text-sm text-muted-foreground">
+    <div className="auth-page mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-10">
+      <div className="mb-8 flex flex-col items-start gap-3">
+        <span className="mb-2 flex h-14 w-14 items-center justify-center rounded-lg border border-primary/40 bg-primary/15"><Factory className="h-7 w-7 text-primary" /></span>
+        <h1 className="text-4xl font-bold">SchichtZeit</h1>
+        <p className="max-w-64 text-sm leading-relaxed text-muted-foreground">
           Zeiterfassung und Schichtplanung für die Druckerei
         </p>
       </div>
 
-      <form onSubmit={submit} className="space-y-3 rounded-xl border bg-card p-4">
+      <form onSubmit={submit} className="space-y-4 border-t border-border pt-6">
+        <h2 className="pb-1 text-xl font-semibold">{mode === "signup" ? "Konto anlegen" : "Willkommen zurück"}</h2>
         {mode === "signup" && (
           <label className="block text-sm font-semibold">
             Name
@@ -154,10 +155,10 @@ function Auth() {
         )}
         {error && <p className="rounded-lg bg-destructive/15 p-2.5 text-sm">{error}</p>}
 
-        <button
+        <Button
           type="submit"
           disabled={busy}
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-3 font-semibold glow disabled:opacity-60"
+          className="h-12 w-full rounded-lg font-semibold glow"
         >
           {mode === "signup" ? (
             <UserPlus className="h-5 w-5" />
@@ -165,7 +166,7 @@ function Auth() {
             <LogIn className="h-5 w-5" />
           )}
           {busy ? "Bitte warten …" : mode === "signup" ? "Konto anlegen" : "Anmelden"}
-        </button>
+        </Button>
 
         {mode === "login" && (
           <>
@@ -187,26 +188,27 @@ function Auth() {
         )}
 
         <div className="flex items-center justify-between text-sm">
-          {invite && (<button
+          {invite && (<Button
+            variant="link"
             type="button"
             onClick={() => {
               setMode(mode === "signup" ? "login" : "signup");
               setError(null);
               setInfo(null);
             }}
-            className="underline"
+            className="h-auto whitespace-normal px-0 py-2"
           >
             {mode === "signup" ? "Schon ein Konto? Anmelden" : "Konto anlegen"}
-          </button>)}
+          </Button>)}
           {mode === "login" && (
-            <button type="button" onClick={forgot} disabled={busy || !email} className="underline">
+            <Button variant="link" type="button" onClick={forgot} disabled={busy || !email} className="h-auto px-0 py-2 text-muted-foreground">
               Passwort vergessen
-            </button>
+            </Button>
           )}
         </div>
       </form>
 
-      <p className="mt-4 text-center text-xs text-muted-foreground">
+      <p className="mt-6 text-xs leading-relaxed text-muted-foreground">
         Neue Konten nur mit Einladungslink der Schichtleitung.
       </p>
     </div>

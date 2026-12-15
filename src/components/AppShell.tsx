@@ -7,6 +7,7 @@ import {
   FileText,
   MoreHorizontal,
   LogOut,
+  Factory,
   type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -39,38 +40,42 @@ export function AppShell({
   useApplySpace();
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col">
-      <div className="flex min-h-14 items-center justify-end gap-3 px-5 pt-2 text-xs text-muted-foreground">
-        <span className="truncate">{access?.displayName ?? ""}</span>
+    <div className="mx-auto flex min-h-screen max-w-2xl flex-col">
+      <div className="mb-5 flex min-h-18 items-center justify-between gap-3 border-b border-border/70 px-5 text-xs text-muted-foreground sm:px-8">
+        <Link to="/" className="flex shrink-0 items-center gap-2.5 text-foreground">
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-primary/30 bg-primary/15"><Factory className="h-5 w-5 text-primary" /></span>
+          <span className="text-base font-bold">SchichtZeit</span>
+        </Link>
+        <span className="ml-auto hidden max-w-40 truncate sm:block">{access?.displayName ?? ""}</span>
         <Button
           variant="ghost"
-          size="sm"
+          size="icon"
           onClick={() => performSignOut({ queryClient, navigate })}
           aria-label="Abmelden"
-          className="gap-1.5 text-muted-foreground"
+          title="Abmelden"
+          className="shrink-0 rounded-lg border border-border/70 text-muted-foreground"
         >
           <LogOut className="h-3.5 w-3.5" />
-          Abmelden
         </Button>
       </div>
       {title && (
-        <header className="flex items-center gap-3 px-5 pb-5 pt-2">
-          {Icon && <Icon className="h-7 w-7 text-primary" />}
-          <h1 className="text-xl font-bold">{title}</h1>
+        <header className="flex items-center gap-3 px-5 pb-6 pt-1 sm:px-8">
+          {Icon && <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10"><Icon className="h-5 w-5 text-primary" /></span>}
+          <h1 className="min-w-0 break-words text-2xl font-bold">{title}</h1>
         </header>
       )}
-      <main className="flex flex-1 flex-col gap-(--space-gap,20px) px-5 pb-28">{children}</main>
+      <main className="flex flex-1 flex-col gap-(--space-gap,20px) px-5 pb-28 sm:px-8">{children}</main>
       <nav aria-label="Hauptmenü" className="app-navigation fixed inset-x-0 bottom-0 z-40 border-t backdrop-blur-xl">
-        <div className="mx-auto grid max-w-md grid-cols-5">
+        <div className="mx-auto flex max-w-2xl px-2">
           {tabs.filter(({ to }) => canOpenArea(access, to)).map(({ to, label, icon: I }) => (
             <Link
               key={to}
               to={to}
               activeOptions={{ exact: to === "/" }}
-              className="relative flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
-              activeProps={{ className: "text-primary bg-primary/10 after:absolute after:inset-x-6 after:top-0 after:h-0.5 after:bg-primary" }}
+              className="relative flex min-h-18 min-w-0 flex-1 flex-col items-center justify-center gap-1.5 text-[11px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
+              activeProps={{ className: "text-primary after:absolute after:inset-x-4 after:top-0 after:h-0.5 after:rounded-full after:bg-primary" }}
             >
-              <I className="h-5 w-5" />
+              <I className="h-5 w-5" strokeWidth={1.8} />
               {label}
             </Link>
           ))}
@@ -94,17 +99,17 @@ export function Segmented({
   onChange: (v: string) => void;
 }) {
   return (
-    <div className="flex rounded-lg bg-secondary p-1">
+    <div className="flex rounded-lg border bg-secondary/70 p-1">
       {options.map((o) => (
-        <button
+        <Button
           key={o}
+          variant={value === o ? "default" : "ghost"}
+          aria-pressed={value === o}
           onClick={() => onChange(o)}
-          className={`flex-1 rounded-md py-1.5 text-sm ${
-            value === o ? "bg-primary text-primary-foreground" : "text-foreground"
-          }`}
+          className="h-auto min-h-9 min-w-0 flex-1 whitespace-normal rounded-md px-2 py-1.5 text-sm"
         >
           {o}
-        </button>
+        </Button>
       ))}
     </div>
   );
