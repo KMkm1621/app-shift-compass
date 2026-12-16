@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../motion/app_pressable.dart';
 import '../../motion/app_reveal.dart';
 import '../../providers/access_provider.dart';
 import '../../theme/app_colors.dart';
@@ -60,7 +59,8 @@ class MitarbeiterScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Namen optional eintragen, Rolle tippen — Code wird kopiert.',
+                      'Namen eintragen, Rolle tippen — Anleitung inkl. Code wird kopiert. '
+                      'Kollege: Tab Einladung, dann später Tab Anmelden.',
                       style: TextStyle(color: colors.muted, fontSize: 12),
                     ),
                     const SizedBox(height: 10),
@@ -68,14 +68,12 @@ class MitarbeiterScreen extends ConsumerWidget {
                       roles: _inviteRoles(me!.role),
                       onCreated: (ticket) {
                         Clipboard.setData(
-                          ClipboardData(
-                            text: '${ticket.token}\n${ticket.sharePath}',
-                          ),
+                          ClipboardData(text: ticket.shareInstructions),
                         );
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                              '${ticket.personName ?? ticket.roleLabel} · ${ticket.token} kopiert',
+                              '${ticket.personName ?? ticket.roleLabel} · Anleitung kopiert',
                             ),
                           ),
                         );
@@ -120,8 +118,8 @@ class MitarbeiterScreen extends ConsumerWidget {
                       user: users[i],
                       selfEmail: me.email,
                       canEditName: canManage,
-                      onToggle: (active) {
-                        final err = ref
+                      onToggle: (active) async {
+                        final err = await ref
                             .read(accessProvider.notifier)
                             .setUserActive(users[i].email, active);
                         if (err != null && context.mounted) {
@@ -143,18 +141,59 @@ class MitarbeiterScreen extends ConsumerWidget {
                           ),
                         );
                       },
+                      onDelete: canManage
+                          ? () async {
+                              final u = users[i];
+                              final ok = await showDialog<bool>(
+                                context: context,
+                                builder: (ctx) => AlertDialog(
+                                  backgroundColor: colors.surface,
+                                  title: Text('${u.displayName} löschen?'),
+                                  content: const Text(
+                                    'Konto und zugehörige Einladung werden dauerhaft entfernt.',
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(ctx, false),
+                                      child: const Text('Abbrechen'),
+                                    ),
+                                    FilledButton(
+                                      onPressed: () => Navigator.pop(ctx, true),
+                                      child: const Text('Löschen'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (ok != true || !context.mounted) return;
+                              final err = ref
+                                  .read(accessProvider.notifier)
+                                  .deleteUser(u.email);
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    err ?? '${u.displayName} gelöscht',
+                                  ),
+                                ),
+                              );
+                            }
+                          : null,
                       onCopyLink: users[i].inviteToken == null
                           ? null
                           : () {
-                              final path = users[i].sharePath;
+                              final tok = users[i].inviteToken!;
+                              final stub = InviteTicket(
+                                token: tok,
+                                role: users[i].role,
+                                personName: users[i].displayName,
+                                createdAt: DateTime.now(),
+                              );
                               Clipboard.setData(
-                                ClipboardData(
-                                  text: '${users[i].inviteToken}\n$path',
-                                ),
+                                ClipboardData(text: stub.shareInstructions),
                               );
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
-                                  content: Text('Einladungslink kopiert'),
+                                  content: Text('Zugang-Anleitung kopiert'),
                                 ),
                               );
                             },
@@ -238,11 +277,11 @@ class MitarbeiterScreen extends ConsumerWidget {
                       onCopy: () {
                         final inv = openInvites[i];
                         Clipboard.setData(
-                          ClipboardData(text: '${inv.token}\n${inv.sharePath}'),
+                          ClipboardData(text: inv.shareInstructions),
                         );
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text('${inv.token} kopiert'),
+                            content: Text('${inv.token} · Anleitung kopiert'),
                           ),
                         );
                       },
@@ -269,7 +308,7 @@ class MitarbeiterScreen extends ConsumerWidget {
                           ),
                         );
                         if (ok != true || !context.mounted) return;
-                        final err = ref
+                        final err = await ref
                             .read(accessProvider.notifier)
                             .deleteInvite(token);
                         if (!context.mounted) return;
@@ -297,16 +336,7 @@ class MitarbeiterScreen extends ConsumerWidget {
       AccessRole.mitarbeiter,
     ];
   }
-
-  static String _roleLabel(AccessRole role) => switch (role) {
-        AccessRole.entwickler => 'Entwickler',
-        AccessRole.leitung => 'Leitung',
-        AccessRole.schichtfuehrer => 'Schichtführer',
-        AccessRole.mitarbeiter => 'Mitarbeiter',
-      };
 }
-
-
 
 class _MitarbeiterInvitePanel extends ConsumerStatefulWidget {
   const _MitarbeiterInvitePanel({
@@ -340,9 +370,9 @@ class _MitarbeiterInvitePanelState
     super.dispose();
   }
 
-  void _create(AccessRole role) {
+  Future<void> _create(AccessRole role) async {
     final notifier = ref.read(accessProvider.notifier);
-    final ticket = notifier.createInvite(
+    final ticket = await notifier.createInvite(
       role,
       personName: _nameCtrl.text.trim(),
     );
@@ -569,6 +599,7 @@ class _UserCard extends StatefulWidget {
     required this.onRename,
     this.canEditName = false,
     this.onCopyLink,
+    this.onDelete,
   });
 
   final ManagedUser user;
@@ -577,6 +608,7 @@ class _UserCard extends StatefulWidget {
   final ValueChanged<String> onRename;
   final bool canEditName;
   final VoidCallback? onCopyLink;
+  final VoidCallback? onDelete;
 
   @override
   State<_UserCard> createState() => _UserCardState();
@@ -732,15 +764,29 @@ class _UserCardState extends State<_UserCard> {
               ),
             ],
           ),
-          if (widget.onCopyLink != null) ...[
+          if (widget.onCopyLink != null || widget.onDelete != null) ...[
             const SizedBox(height: 4),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: widget.onCopyLink,
-                icon: const Icon(Icons.link, size: 18),
-                label: const Text('Einladungslink kopieren'),
-              ),
+            Wrap(
+              spacing: 4,
+              children: [
+                if (widget.onCopyLink != null)
+                  TextButton.icon(
+                    onPressed: widget.onCopyLink,
+                    icon: const Icon(Icons.link, size: 18),
+                    label: const Text('Einladungslink kopieren'),
+                  ),
+                if (widget.onDelete != null &&
+                    !user.isProtectedDeveloper &&
+                    !isSelf)
+                  TextButton.icon(
+                    onPressed: widget.onDelete,
+                    icon: Icon(Icons.delete_outline, size: 18, color: colors.danger),
+                    label: Text(
+                      'Löschen',
+                      style: TextStyle(color: colors.danger),
+                    ),
+                  ),
+              ],
             ),
           ],
         ],

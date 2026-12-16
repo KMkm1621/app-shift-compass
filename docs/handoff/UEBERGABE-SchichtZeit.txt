@@ -1,0 +1,18 @@
+SchichtZeit – Übergabe-Paket (für die Arbeit)
+=============================================
+
+Inhalt: kompletter Flutter-Quellcode der App SchichtZeit
+ohne Passwörter und ohne geheime Schlüssel.
+
+Öffnen:
+1. Flutter installieren (flutter.dev)
+2. Diese ZIP entpacken
+3. Im Ordner ausführen: flutter pub get
+4. Öffentliche Supabase-Werte in .env eintragen
+   (Vorlage: .env.example) — nie den geheimen Service-Key
+5. Starten: flutter run
+
+GitHub-Kopie:
+https://github.com/KMkm1621/app-shift-compass
+Direkt-Download ZIP von GitHub:
+https://github.com/KMkm1621/app-shift-compass/archive/refs/heads/main.zip

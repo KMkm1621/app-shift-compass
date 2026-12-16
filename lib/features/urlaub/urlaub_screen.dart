@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../models/schicht_models.dart';
 import '../../motion/app_motion.dart';
 import '../../motion/app_reveal.dart';
 import '../../motion/app_status_button.dart';
@@ -106,6 +105,7 @@ class _UrlaubScreenState extends ConsumerState<UrlaubScreen> {
           from: req.from,
           to: req.to,
           year: req.from.year,
+          email: req.email,
         );
   }
 

@@ -20,6 +20,7 @@ class SchichtShell extends ConsumerWidget {
     this.titleIcon,
     this.showBottomNav = true,
     this.showLogoBar = true,
+    this.expandBody = false,
   });
 
   final Widget child;
@@ -28,6 +29,8 @@ class SchichtShell extends ConsumerWidget {
   final IconData? titleIcon;
   final bool showBottomNav;
   final bool showLogoBar;
+  /// When true, [child] fills the body and scrolls itself (no outer scroll).
+  final bool expandBody;
 
   static const _tabs = <_TabSpec>[
     _TabSpec('/', 'Home', Icons.home_outlined),
@@ -54,13 +57,15 @@ class SchichtShell extends ConsumerWidget {
             Positioned.fill(
               child: _GalaxyFloor(
                 brightness: space.galaxyBrightness / 100,
+                emphasize: currentPath == '/',
               ),
             ),
             Positioned.fill(
               child: IgnorePointer(
                 child: CustomPaint(
                   painter: _StarsPainter(
-                    intensity: space.starIntensity / 100,
+                    // Soft sparkle only — press photo is the main backdrop.
+                    intensity: (space.starIntensity / 100) * 0.25,
                   ),
                 ),
               ),
@@ -70,62 +75,122 @@ class SchichtShell extends ConsumerWidget {
               child: Column(
                 children: [
                   Expanded(
-                    child: SingleChildScrollView(
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 448),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                if (showLogoBar)
-                                  _LogoBar(
-                                    displayName: account?.displayName ??
-                                        SchichtDemo.displayName,
-                                    onSignOut: () {
-                                      ref
-                                          .read(accessProvider.notifier)
-                                          .signOut();
-                                      context.go('/anmelden');
-                                    },
-                                  ),
-                                if (title != null)
-                                  Padding(
-                                    padding: const EdgeInsets.only(
-                                      top: 8,
-                                      bottom: 20,
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        if (titleIcon != null) ...[
-                                          Icon(
-                                            titleIcon,
-                                            color: colors.primary,
-                                            size: 28,
-                                          ),
-                                          const SizedBox(width: 12),
-                                        ],
-                                        Expanded(
-                                          child: Text(
-                                            title!,
-                                            style: const TextStyle(
-                                              fontSize: 20,
-                                              fontWeight: FontWeight.bold,
+                    child: expandBody
+                        ? Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 448),
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 20),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    if (showLogoBar)
+                                      _LogoBar(
+                                        displayName: account?.displayName ??
+                                            SchichtDemo.displayName,
+                                        onSignOut: () {
+                                          ref
+                                              .read(accessProvider.notifier)
+                                              .signOut();
+                                          context.go('/anmelden');
+                                        },
+                                      ),
+                                    if (title != null)
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          top: 8,
+                                          bottom: 12,
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            if (titleIcon != null) ...[
+                                              Icon(
+                                                titleIcon,
+                                                color: colors.primary,
+                                                size: 28,
+                                              ),
+                                              const SizedBox(width: 12),
+                                            ],
+                                            Expanded(
+                                              child: Text(
+                                                title!,
+                                                style: const TextStyle(
+                                                  fontSize: 20,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
                                             ),
+                                          ],
+                                        ),
+                                      ),
+                                    Expanded(child: child),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          )
+                        : SingleChildScrollView(
+                            child: Center(
+                              child: ConstrainedBox(
+                                constraints:
+                                    const BoxConstraints(maxWidth: 448),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 20,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      if (showLogoBar)
+                                        _LogoBar(
+                                          displayName: account?.displayName ??
+                                              SchichtDemo.displayName,
+                                          onSignOut: () {
+                                            ref
+                                                .read(accessProvider.notifier)
+                                                .signOut();
+                                            context.go('/anmelden');
+                                          },
+                                        ),
+                                      if (title != null)
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            top: 8,
+                                            bottom: 20,
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              if (titleIcon != null) ...[
+                                                Icon(
+                                                  titleIcon,
+                                                  color: colors.primary,
+                                                  size: 28,
+                                                ),
+                                                const SizedBox(width: 12),
+                                              ],
+                                              Expanded(
+                                                child: Text(
+                                                  title!,
+                                                  style: const TextStyle(
+                                                    fontSize: 20,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ),
-                                      ],
-                                    ),
+                                      child,
+                                      const SizedBox(height: 20),
+                                    ],
                                   ),
-                                child,
-                                const SizedBox(height: 20),
-                              ],
+                                ),
+                              ),
                             ),
                           ),
-                        ),
-                      ),
-                    ),
                   ),
                   if (showBottomNav)
                     _BottomNav(
@@ -281,22 +346,52 @@ class _TabSpec {
 }
 
 class _GalaxyFloor extends StatelessWidget {
-  const _GalaxyFloor({this.brightness = 1});
+  const _GalaxyFloor({this.brightness = 1, this.emphasize = false});
 
   final double brightness;
+  final bool emphasize;
 
   @override
   Widget build(BuildContext context) {
+    final dim = emphasize
+        ? (0.72 + 0.28 * brightness.clamp(0.0, 1.0)).clamp(0.72, 1.0)
+        : (0.35 + 0.45 * brightness.clamp(0.0, 1.0)).clamp(0.35, 0.9);
+    final topA = emphasize ? 70 : 150;
+    final midA = emphasize ? 40 : 120;
+    final botA = emphasize ? 160 : 190;
     return ColoredBox(
-      color: const Color(0xFF020202),
-      child: Opacity(
-        opacity: brightness.clamp(0.15, 1.0),
-        child: Image.asset(
-          AppAssets.galaxy,
-          fit: BoxFit.cover,
-          alignment: Alignment.center,
-          errorBuilder: (_, _, _) => const SizedBox.expand(),
-        ),
+      color: const Color(0xFF0A1018),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Opacity(
+            opacity: dim,
+            child: Image.asset(
+              AppAssets.kbaPress,
+              fit: BoxFit.cover,
+              alignment: const Alignment(0, -0.2),
+              errorBuilder: (_, _, _) => Image.asset(
+                AppAssets.galaxy,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const SizedBox.expand(),
+              ),
+            ),
+          ),
+          // Keep panels readable over the press hall.
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  const Color(0xFF0A1018).withAlpha(topA),
+                  const Color(0xFF0A1018).withAlpha(midA),
+                  const Color(0xFF0A1018).withAlpha(botA),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

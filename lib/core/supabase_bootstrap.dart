@@ -7,5 +7,5 @@ Future<void> bootstrapSupabase() async {
   if (url.isEmpty || anonKey.isEmpty) {
     return;
   }
-  await Supabase.initialize(url: url, anonKey: anonKey);
+  await Supabase.initialize(url: url, publishableKey: anonKey);
 }

@@ -8,6 +8,7 @@ import '../../motion/app_pressable.dart';
 import '../../motion/app_reveal.dart';
 import '../../motion/app_status_button.dart';
 import '../../providers/access_provider.dart';
+import '../../providers/tour_provider.dart';
 import '../../theme/app_chrome.dart';
 import '../../theme/app_colors.dart';
 import '../../ui/schicht_shell.dart';
@@ -35,10 +36,11 @@ class _AnmeldenScreenState extends ConsumerState<AnmeldenScreen> {
     super.initState();
     final pre = widget.invitePrefill?.trim() ?? '';
     _invite = TextEditingController(text: pre.isEmpty ? '' : pre.toUpperCase());
-    // Prefer Anmelden once an account already exists (invite was redeemed).
+    // Prefer Einladung while Entwickler-Sitz noch offen (auch nach Cloud-Recovery).
     final access = ref.read(accessProvider);
-    final hasUsers = access.users.isNotEmpty;
-    _redeemMode = pre.isNotEmpty || (!hasUsers && access.builtinDeveloperInviteActive);
+    final seatOpen = access.builtinDeveloperInviteActive &&
+        !access.users.values.any((u) => u.isProtectedDeveloper);
+    _redeemMode = pre.isNotEmpty || seatOpen;
   }
 
   @override
@@ -50,20 +52,20 @@ class _AnmeldenScreenState extends ConsumerState<AnmeldenScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     setState(() {
       _status = ActionStatus.loading;
       _error = null;
     });
     final notifier = ref.read(accessProvider.notifier);
     final err = _redeemMode
-        ? notifier.redeemInvite(
+        ? await notifier.redeemInvite(
             token: _invite.text,
             email: _email.text,
             password: _password.text,
             displayName: _name.text,
           )
-        : notifier.signIn(_email.text, _password.text);
+        : await notifier.signIn(_email.text, _password.text);
     if (!mounted) return;
     if (err != null) {
       setState(() {
@@ -72,8 +74,15 @@ class _AnmeldenScreenState extends ConsumerState<AnmeldenScreen> {
       });
       return;
     }
+    await notifier.flushSession();
+    if (!mounted) return;
     setState(() => _status = ActionStatus.done);
-    context.go('/');
+    final email = ref.read(accessAccountProvider)?.email;
+    final tour = ref.read(tourProvider);
+    final needsTour =
+        email != null && tour.hydrated && !tour.doneFor(email);
+    // Neu / noch nicht gesehen: Tour, danach Startseite — sonst direkt Startseite.
+    context.go(needsTour || !tour.hydrated ? '/tour' : '/');
   }
 
   @override
@@ -147,7 +156,9 @@ class _AnmeldenScreenState extends ConsumerState<AnmeldenScreen> {
                         AppReveal(
                           index: 1,
                           child: Text(
-                            'Zugang nur mit Einladung',
+                            _redeemMode
+                                ? 'Neuer Zugang: Code von der Leitung + eigene E-Mail und Passwort'
+                                : 'Schon eingerichtet: dieselbe E-Mail und dasselbe Passwort wie bei der Einlösung',
                             style: TextStyle(color: colors.muted),
                           ),
                         ),
@@ -181,7 +192,7 @@ class _AnmeldenScreenState extends ConsumerState<AnmeldenScreen> {
                                     textCapitalization:
                                         TextCapitalization.characters,
                                     decoration: const InputDecoration(
-                                      hintText: 'z. B. SZ-ENTWICKLER',
+                                      hintText: 'z. B. SZ-MIT-MAX-MUELLER',
                                     ),
                                   ),
                                   const SizedBox(height: 16),
@@ -192,6 +203,8 @@ class _AnmeldenScreenState extends ConsumerState<AnmeldenScreen> {
                                   const SizedBox(height: 8),
                                   TextField(
                                     controller: _name,
+                                    textCapitalization:
+                                        TextCapitalization.words,
                                     decoration: const InputDecoration(
                                       hintText: 'Vor- und Nachname',
                                     ),
@@ -207,8 +220,10 @@ class _AnmeldenScreenState extends ConsumerState<AnmeldenScreen> {
                                   controller: _email,
                                   keyboardType: TextInputType.emailAddress,
                                   autofillHints: const [AutofillHints.email],
-                                  decoration: const InputDecoration(
-                                    hintText: 'name@firma.de',
+                                  decoration: InputDecoration(
+                                    hintText: _redeemMode
+                                        ? 'deine.email@firma.de'
+                                        : 'E-Mail von der Einlösung',
                                   ),
                                 ),
                                 const SizedBox(height: 16),
@@ -225,8 +240,10 @@ class _AnmeldenScreenState extends ConsumerState<AnmeldenScreen> {
                                   autofillHints: const [
                                     AutofillHints.password,
                                   ],
-                                  decoration: const InputDecoration(
-                                    hintText: 'Mindestens 8 Zeichen',
+                                  decoration: InputDecoration(
+                                    hintText: _redeemMode
+                                        ? 'Mindestens 8 Zeichen — merken!'
+                                        : 'Dein festgelegtes Passwort',
                                   ),
                                   onSubmitted: (_) => _submit(),
                                 ),
@@ -325,11 +342,33 @@ class _GalaxyOnly extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Image.asset(
-      AppAssets.galaxy,
-      fit: BoxFit.cover,
-      alignment: Alignment.center,
-      errorBuilder: (_, _, _) => const SizedBox.expand(),
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Image.asset(
+          AppAssets.kbaPress,
+          fit: BoxFit.cover,
+          alignment: const Alignment(0, -0.1),
+          errorBuilder: (_, _, _) => Image.asset(
+            AppAssets.galaxy,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => const SizedBox.expand(),
+          ),
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                const Color(0xFF0A1018).withAlpha(140),
+                const Color(0xFF0A1018).withAlpha(170),
+                const Color(0xFF0A1018).withAlpha(210),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

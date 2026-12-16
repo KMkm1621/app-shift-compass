@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/schicht_models.dart';
 import '../../motion/app_pressable.dart';
-import '../../motion/app_progress.dart';
 import '../../motion/app_reveal.dart';
 import '../../providers/catalog_provider.dart';
 import '../../theme/app_colors.dart';
@@ -20,29 +19,44 @@ class _MaschinenScreenState extends ConsumerState<MaschinenScreen> {
   Future<void> _addMachine() async {
     final colors = AppColors.of(context);
     final nameCtrl = TextEditingController();
-    final hallCtrl = TextEditingController(text: 'Halle A');
+    final lineCtrl = TextEditingController();
+    final noteCtrl = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: colors.surface,
         title: const Text('Maschine hinzufügen'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameCtrl,
-              autofocus: true,
-              decoration: const InputDecoration(
-                labelText: 'Name',
-                hintText: 'z. B. Heidelberg XL 106',
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: nameCtrl,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  labelText: 'Name',
+                  hintText: 'z. B. Heidelberg XL 106',
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: hallCtrl,
-              decoration: const InputDecoration(labelText: 'Halle / Bereich'),
-            ),
-          ],
+              const SizedBox(height: 12),
+              TextField(
+                controller: lineCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Linie',
+                  hintText: 'z. B. Linie 1',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: noteCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Notiz (frei)',
+                  hintText: 'Beliebig belegbar',
+                ),
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -64,10 +78,10 @@ class _MaschinenScreenState extends ConsumerState<MaschinenScreen> {
           MachineItem(
             id: id,
             name: name,
-            hall: hallCtrl.text.trim().isEmpty ? 'Halle' : hallCtrl.text.trim(),
-            status: 'Läuft',
-            operatorName: '—',
-            photo: 'assets/images/sourced/maschinen/m1.jpg',
+            hall: lineCtrl.text.trim(),
+            status: '',
+            operatorName: noteCtrl.text.trim(),
+            photo: '',
             uptime: 1,
           ),
         );
@@ -134,42 +148,28 @@ class _MachineCard extends StatelessWidget {
   final MachineItem item;
   final VoidCallback onDelete;
 
-  Color _statusColor(AppColors colors) {
-    switch (item.status) {
-      case 'Läuft':
-        return colors.success;
-      case 'Wartung':
-        return colors.warning;
-      default:
-        return colors.danger;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final accent = _statusColor(colors);
+    final subtitleParts = <String>[
+      if (item.hall.trim().isNotEmpty) item.hall.trim(),
+      if (item.operatorName.trim().isNotEmpty) item.operatorName.trim(),
+    ];
     return AppPressable(
       onTap: () {},
       child: SchichtPanel(
         child: Row(
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: Image.asset(
-                item.photo,
-                width: 72,
-                height: 72,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Container(
-                  width: 72,
-                  height: 72,
-                  color: colors.secondaryContainer,
-                  child: Icon(
-                    Icons.precision_manufacturing,
-                    color: colors.primary,
-                  ),
-                ),
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: colors.secondaryContainer,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                Icons.precision_manufacturing,
+                color: colors.primary,
               ),
             ),
             const SizedBox(width: 14),
@@ -184,48 +184,19 @@ class _MachineCard extends StatelessWidget {
                       fontSize: 15,
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${item.hall} · ${item.operatorName}',
-                    style: TextStyle(color: colors.muted, fontSize: 12),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: accent.withAlpha(36),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          item.status,
-                          style: TextStyle(
-                            color: accent,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      const Spacer(),
-                      AppProgressRing(
-                        value: item.uptime,
-                        size: 28,
-                        stroke: 3,
-                        color: accent,
-                        track: colors.line,
-                      ),
-                      IconButton(
-                        onPressed: onDelete,
-                        icon: Icon(Icons.delete_outline, color: colors.muted),
-                      ),
-                    ],
-                  ),
+                  if (subtitleParts.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitleParts.join(' · '),
+                      style: TextStyle(color: colors.muted, fontSize: 12),
+                    ),
+                  ],
                 ],
               ),
+            ),
+            IconButton(
+              onPressed: onDelete,
+              icon: Icon(Icons.delete_outline, color: colors.muted),
             ),
           ],
         ),

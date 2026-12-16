@@ -52,3 +52,4 @@ Factory shift companion: clock in, see today’s hours, open machines, faults an
 | Nachrichten | H9 Inbox rows | Built (tile route; no ref frame) |
 | Leitung | L1 Open faults queue | Built (tile route; no ref frame) |
 | Entwickler | L1 Tool rows (demo diagnostics) | Built (tile route; no ref frame) |
+| Krankmeldung | F1 Form + attachment upload | Built |

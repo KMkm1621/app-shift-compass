@@ -49,3 +49,5 @@ app.*.map.json
 
 # Local database copies (may contain user data)
 supabase/backups/
+
+SchichtZeit-App-Komplett.zip

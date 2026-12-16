@@ -21,18 +21,32 @@ class _LinienuebersichtScreenState
   Future<void> _addLine() async {
     final colors = AppColors.of(context);
     final nameCtrl = TextEditingController();
+    final noteCtrl = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: colors.surface,
         title: const Text('Linie anlegen'),
-        content: TextField(
-          controller: nameCtrl,
-          autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Name',
-            hintText: 'z. B. Linie 1 · Offset',
-          ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameCtrl,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Name',
+                hintText: 'z. B. Linie 1',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: noteCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Notiz (frei)',
+                hintText: 'Beliebig belegbar',
+              ),
+            ),
+          ],
         ),
         actions: [
           TextButton(
@@ -49,14 +63,15 @@ class _LinienuebersichtScreenState
     if (ok != true) return;
     final name = nameCtrl.text.trim();
     if (name.isEmpty) return;
+    final accent = AppColors.of(context).primary;
     ref.read(linesCatalogProvider.notifier).add(
           LineItem(
             id: 'l-${DateTime.now().millisecondsSinceEpoch}',
             name: name,
-            shift: 'Spät',
+            shift: noteCtrl.text.trim(),
             jobs: 0,
-            photo: 'assets/images/sourced/linien/l1.jpg',
-            accent: AppColors.late,
+            photo: '',
+            accent: accent,
           ),
         );
   }
@@ -94,25 +109,19 @@ class _LinienuebersichtScreenState
               ),
             )
           else
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final width = (constraints.maxWidth - 12) / 2;
-                return Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: [
-                    for (var i = 0; i < lines.length; i++)
-                      SizedBox(
-                        width: width,
-                        child: AppReveal(
-                          index: 1 + i,
-                          child: _LineCard(item: lines[i]),
-                        ),
-                      ),
-                  ],
-                );
-              },
-            ),
+            for (var i = 0; i < lines.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: AppReveal(
+                  index: 1 + i,
+                  child: _LineCard(
+                    item: lines[i],
+                    onDelete: () => ref
+                        .read(linesCatalogProvider.notifier)
+                        .remove(lines[i].id),
+                  ),
+                ),
+              ),
         ],
       ),
     );
@@ -120,50 +129,54 @@ class _LinienuebersichtScreenState
 }
 
 class _LineCard extends StatelessWidget {
-  const _LineCard({required this.item});
+  const _LineCard({required this.item, required this.onDelete});
 
   final LineItem item;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final note = item.shift.trim();
     return AppPressable(
       onTap: () {},
-      child: Container(
-        decoration: BoxDecoration(
-          color: item.accent.withAlpha(28),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: SchichtPanel(
+        child: Row(
           children: [
-            AspectRatio(
-              aspectRatio: 16 / 10,
-              child: Image.asset(
-                item.photo,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => ColoredBox(
-                  color: colors.secondaryContainer,
-                  child: Icon(Icons.layers_outlined, color: colors.primary),
-                ),
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: colors.secondaryContainer,
+                borderRadius: BorderRadius.circular(10),
               ),
+              child: Icon(Icons.layers_outlined, color: colors.primary),
             ),
-            Padding(
-              padding: const EdgeInsets.all(12),
+            const SizedBox(width: 14),
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     item.name,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                    ),
                   ),
-                  Text(
-                    '${item.shift} · ${item.jobs} Aufträge',
-                    style: TextStyle(color: colors.muted, fontSize: 12),
-                  ),
+                  if (note.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      note,
+                      style: TextStyle(color: colors.muted, fontSize: 12),
+                    ),
+                  ],
                 ],
               ),
+            ),
+            IconButton(
+              onPressed: onDelete,
+              icon: Icon(Icons.delete_outline, color: colors.muted),
             ),
           ],
         ),

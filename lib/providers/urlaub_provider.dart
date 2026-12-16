@@ -138,7 +138,8 @@ class UrlaubState {
       allowance: j['allowance'] as int? ?? 30,
       requests: [
         for (final e in list)
-          if (e is Map<String, dynamic>) VacationRequest.fromJson(e),
+          if (e is Map)
+            VacationRequest.fromJson(Map<String, dynamic>.from(e)),
       ],
     );
   }
@@ -154,11 +155,12 @@ class UrlaubNotifier extends StateNotifier<UrlaubState> {
   Future<void> _restore() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
       final raw = prefs.getString(_prefsKey);
       if (raw == null || raw.isEmpty) return;
-      state = UrlaubState.fromJson(
-        jsonDecode(raw) as Map<String, dynamic>,
-      );
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return;
+      state = UrlaubState.fromJson(Map<String, dynamic>.from(decoded));
     } catch (e, st) {
       debugPrint('Urlaub restore failed: $e\n$st');
     }

@@ -33,6 +33,22 @@ class _ShiftChoice {
     final base = nr.isEmpty ? label : nr;
     return '$base · $label · $time';
   }
+
+  String get groupKey {
+    if (label == 'Frei' || label == 'Urlaub') return label;
+    if (count > 0) return 'nr:$count';
+    if (detail.trim().isNotEmpty) return 'd:$detail';
+    return 'l:$label';
+  }
+
+  String get groupTitle {
+    if (label == 'Frei') return 'Frei';
+    if (label == 'Urlaub') return 'Urlaub';
+    if (label == 'Krank') return 'Krank';
+    if (count > 0) return 'Schicht $count · $label';
+    if (detail.trim().isNotEmpty) return '$detail · $label';
+    return label;
+  }
 }
 
 String _nummerFromDetail(String detail) {
@@ -41,18 +57,19 @@ String _nummerFromDetail(String detail) {
   return '';
 }
 
+int? _nrFromWindow(ShiftWindow w) {
+  if (w.schichtNr != null && w.schichtNr! > 0) return w.schichtNr;
+  final m = RegExp(r'Schicht\s*(\d+)', caseSensitive: false).firstMatch(w.note);
+  if (m == null) return null;
+  return int.tryParse(m.group(1)!);
+}
+
 String _nummerForSlot(ShiftSlot slot, int early, int late, int night) {
   final fromDetail = _nummerFromDetail(slot.detail);
   if (fromDetail.isNotEmpty) return fromDetail;
-  final n = switch (slot.label) {
-    'Früh' => early,
-    'Spät' => late,
-    'Nacht' => night,
-    _ => 0,
-  };
-  if (n > 0) return 'Schicht $n';
   if (slot.label == 'Frei' || slot.label == 'Urlaub') return '';
-  return slot.detail.isNotEmpty ? slot.detail : '';
+  if (slot.detail.trim().isNotEmpty) return slot.detail.trim();
+  return '';
 }
 
 String _cleanShiftNote(String note) {
@@ -73,97 +90,81 @@ List<_ShiftChoice> _choicesFromSettings(AppSettingsState settings) {
   final out = <_ShiftChoice>[
     const _ShiftChoice(label: 'Frei', detail: '', time: 'Frei'),
     const _ShiftChoice(label: 'Urlaub', detail: 'Urlaub', time: 'Urlaub'),
+    const _ShiftChoice(label: 'Krank', detail: 'Krank', time: 'Krank'),
   ];
   final seen = <String>{};
+  // Always: 1 Früh · 3+5 Spät · 2/4/6/7 Nacht
+  final bands = kSchichtBandByIndex;
 
-  void addBand(String band, List<ShiftWindow> windows, int count) {
-    for (final w in windows) {
-      final detail = _cleanShiftNote(w.note);
-      final time = '${w.from}–${w.to}';
-      final key = '$band|$detail|$time';
-      if (!seen.add(key)) continue;
-      out.add(
-        _ShiftChoice(label: band, detail: detail, time: time, count: count),
-      );
-    }
+  void addChoice({
+    required String label,
+    required String detail,
+    required String time,
+    required int count,
+  }) {
+    final key = '$label|$count|$time|$detail';
+    if (!seen.add(key)) return;
+    out.add(
+      _ShiftChoice(label: label, detail: detail, time: time, count: count),
+    );
   }
 
-  addBand('Früh', settings.earlyWindows, settings.earlyCount);
-  addBand('Spät', settings.lateWindows, settings.lateCount);
-  addBand('Nacht', settings.nightWindows, settings.nightCount);
+  final allWindows = <ShiftWindow>[
+    ...settings.earlyWindows,
+    ...settings.lateWindows,
+    ...settings.nightWindows,
+  ];
 
-  // Explicit Schicht 1–7 assigned to Früh / Spät / Nacht in Mehr.
-  final nums = settings.schichtNummern;
-  final bands = settings.schichtBands.length == 7
-      ? settings.schichtBands
-      : kSchichtBandByIndex;
   for (var i = 0; i < 7; i++) {
-    final nr = i < nums.length ? nums[i] : (i + 1);
+    final nr = i + 1;
     final band = bands[i];
-    final label = switch (band) {
-      'early' => 'Früh',
-      'late' => 'Spät',
-      _ => 'Nacht',
-    };
-    final wins = switch (band) {
-      'early' => settings.earlyWindows,
-      'late' => settings.lateWindows,
-      _ => settings.nightWindows,
-    };
-    ShiftWindow? match;
-    for (final w in wins) {
-      if (w.schichtNr == nr || w.schichtNr == (i + 1)) {
-        match = w;
-        break;
-      }
-      final note = _cleanShiftNote(w.note);
-      if (note.contains('Schicht ${i + 1}') || note.contains('Schicht $nr')) {
-        match = w;
-        break;
-      }
-    }
-    match ??= wins.isNotEmpty ? wins.first : null;
-    final time = match == null
-        ? switch (label) {
-            'Früh' => '${settings.earlyFrom}–${settings.earlyTo}',
-            'Spät' => '${settings.lateFrom}–${settings.lateTo}',
-            _ => '${settings.nightShiftFrom}–${settings.nightShiftTo}',
-          }
-        : '${match.from}–${match.to}';
-    final key = '$label|Schicht $nr|$time';
-    if (!seen.add(key)) continue;
-    out.add(
-      _ShiftChoice(
+    final label = kLabelForBand(band);
+    final matches = <ShiftWindow>[
+      for (final w in allWindows)
+        if (_nrFromWindow(w) == nr) w,
+    ];
+    if (matches.isEmpty) {
+      final time = switch (label) {
+        'Früh' => '${settings.earlyFrom}–${settings.earlyTo}',
+        'Spät' => '${settings.lateFrom}–${settings.lateTo}',
+        _ => '${settings.nightShiftFrom}–${settings.nightShiftTo}',
+      };
+      addChoice(
         label: label,
         detail: 'Schicht $nr',
         time: time,
         count: nr,
-      ),
-    );
+      );
+    } else {
+      for (final w in matches) {
+        addChoice(
+          label: label,
+          detail: 'Schicht $nr',
+          time: '${w.from}–${w.to}',
+          count: nr,
+        );
+      }
+    }
   }
 
-  if (out.length <= 2) {
-    out.addAll([
-      _ShiftChoice(
-        label: 'Früh',
-        detail: 'Frühschicht',
-        time: '${settings.earlyFrom}–${settings.earlyTo}',
-        count: settings.earlyCount,
-      ),
-      _ShiftChoice(
-        label: 'Spät',
-        detail: 'Spätschicht',
-        time: '${settings.lateFrom}–${settings.lateTo}',
-        count: settings.lateCount,
-      ),
-      _ShiftChoice(
-        label: 'Nacht',
-        detail: 'Nachtschicht',
-        time: '${settings.nightShiftFrom}–${settings.nightShiftTo}',
-        count: settings.nightCount,
-      ),
-    ]);
+  // Extra times without Schichtnummer stay under their list band.
+  void addExtras(String label, List<ShiftWindow> windows) {
+    for (final w in windows) {
+      final nr = _nrFromWindow(w);
+      if (nr != null && nr >= 1 && nr <= 7) continue;
+      addChoice(
+        label: label,
+        detail: _cleanShiftNote(w.note),
+        time: '${w.from}–${w.to}',
+        count: 0,
+      );
+    }
   }
+
+  addExtras('Früh', settings.earlyWindows);
+  addExtras('Spät', settings.lateWindows);
+  addExtras('Nacht', settings.nightWindows);
+
   return out;
 }
 
@@ -171,9 +172,17 @@ Future<void> _pickShift({
   required BuildContext context,
   required List<_ShiftChoice> choices,
   required ShiftSlot slot,
-  required void Function(_ShiftChoice choice, List<String> emails) onPicked,
+  required void Function(
+    _ShiftChoice choice,
+    List<String> emails,
+    String line,
+    String machine,
+  ) onPicked,
   bool canAssign = false,
   List<ManagedUser> people = const [],
+  List<ShiftCrewMember> dayCrew = const [],
+  List<String> lines = const [],
+  List<String> machines = const [],
   String? selfEmail,
 }) async {
   final colors = AppColors.of(context);
@@ -181,6 +190,18 @@ Future<void> _pickShift({
     if (selfEmail != null && selfEmail.trim().isNotEmpty)
       selfEmail.trim().toLowerCase(),
   };
+  var selectedLine = slot.line.trim();
+  if (selectedLine.isNotEmpty &&
+      lines.isNotEmpty &&
+      !lines.contains(selectedLine)) {
+    selectedLine = '';
+  }
+  var selectedMachine = slot.machine.trim();
+  if (selectedMachine.isNotEmpty &&
+      machines.isNotEmpty &&
+      !machines.contains(selectedMachine)) {
+    selectedMachine = '';
+  }
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -189,41 +210,79 @@ Future<void> _pickShift({
       borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
     ),
     builder: (ctx) {
-      String band = switch (slot.label) {
-        'Spät' => 'Spät',
-        'Nacht' => 'Nacht',
-        'Urlaub' => 'Urlaub',
-        'Frei' => 'Frei',
-        _ => 'Früh',
-      };
+      String group = 'Frei';
       String? choiceKey;
       for (final c in choices) {
         final key = '${c.label}|${c.detail}|${c.time}|${c.count}';
         final selected = slot.label == c.label &&
             (slot.detail.isEmpty ? c.detail.isEmpty : slot.detail == c.detail) &&
-            (c.label == 'Frei' || slot.time == c.time);
-        if (selected) {
+            (c.label == 'Frei' ||
+                c.label == 'Urlaub' ||
+                slot.time == c.time ||
+                _nummerFromDetail(slot.detail) ==
+                    (c.count > 0 ? 'Schicht ${c.count}' : ''));
+        if (selected ||
+            (slot.detail.isNotEmpty &&
+                c.count > 0 &&
+                slot.detail.contains('Schicht ${c.count}') &&
+                slot.label == c.label)) {
           choiceKey = key;
-          band = c.label;
-          break;
+          group = c.groupKey;
+          if (slot.detail.contains('Schicht ${c.count}') ||
+              slot.time == c.time) {
+            break;
+          }
         }
       }
+      if (choiceKey == null) {
+        final wanted = _nummerFromDetail(slot.detail);
+        if (wanted.isNotEmpty) {
+          for (final c in choices) {
+            if (c.count > 0 && 'Schicht ${c.count}' == wanted) {
+              group = c.groupKey;
+              choiceKey = '${c.label}|${c.detail}|${c.time}|${c.count}';
+              break;
+            }
+          }
+        } else if (slot.label == 'Urlaub') {
+          group = 'Urlaub';
+        } else if (slot.label != 'Frei') {
+          for (final c in choices) {
+            if (c.label == slot.label && c.count > 0) {
+              group = c.groupKey;
+              break;
+            }
+          }
+        }
+      }
+
       return StatefulBuilder(
         builder: (ctx, setModal) {
-          final bandOrder = <String>[];
-          for (final c in choices) {
-            if (!bandOrder.contains(c.label)) bandOrder.add(c.label);
-          }
-          final filtered = [
-            for (final c in choices)
-              if (c.label == band) c,
-          ];
           String choiceValueOf(_ShiftChoice c) =>
               '${c.label}|${c.detail}|${c.time}|${c.count}';
+
+          final groupOrder = <String>[];
+          final groupTitles = <String, String>{};
+          for (final c in choices) {
+            if (!groupOrder.contains(c.groupKey)) {
+              groupOrder.add(c.groupKey);
+              groupTitles[c.groupKey] = c.groupTitle;
+            }
+          }
+          if (!groupOrder.contains(group) && groupOrder.isNotEmpty) {
+            group = groupOrder.first;
+          }
+
+          final filtered = [
+            for (final c in choices)
+              if (c.groupKey == group) c,
+          ];
           if (choiceKey != null &&
               !filtered.any((c) => choiceValueOf(c) == choiceKey)) {
             choiceKey = filtered.isEmpty ? null : choiceValueOf(filtered.first);
           }
+
+          final maxH = MediaQuery.sizeOf(ctx).height * 0.88;
           return SafeArea(
             child: Padding(
               padding: EdgeInsets.fromLTRB(
@@ -232,7 +291,10 @@ Future<void> _pickShift({
                 16,
                 16 + MediaQuery.viewInsetsOf(ctx).bottom,
               ),
-              child: Column(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: maxH),
+                child: SingleChildScrollView(
+                  child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -246,14 +308,165 @@ Future<void> _pickShift({
                   const SizedBox(height: 4),
                   Text(
                     canAssign
-                        ? 'Schicht im Menü wählen und Personen zuweisen'
-                        : 'Schichtart und Zeitfenster per Menü wählen',
+                        ? 'Personen, Schicht, Linie und Maschine festlegen — nach unten scrollen.'
+                        : 'Hier siehst du Schicht, Linie und Maschine der Einteilung.',
                     style: TextStyle(color: colors.muted, fontSize: 12),
                   ),
+                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Linie (Einteilung)',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: colors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  if (lines.isNotEmpty)
+                    DropdownButtonFormField<String>(
+                      initialValue: selectedLine.isEmpty || !lines.contains(selectedLine)
+                          ? ''
+                          : selectedLine,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: 'Linie wählen',
+                        isDense: true,
+                        filled: true,
+                        fillColor: colors.surface.withAlpha(180),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(color: colors.line),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(color: colors.line),
+                        ),
+                      ),
+                      items: [
+                        const DropdownMenuItem(
+                          value: '',
+                          child: Text('Keine Linie'),
+                        ),
+                        for (final l in lines)
+                          DropdownMenuItem(value: l, child: Text(l)),
+                      ],
+                      onChanged: (v) =>
+                          setModal(() => selectedLine = v ?? ''),
+                    )
+                  else
+                    TextFormField(
+                      initialValue: selectedLine,
+                      decoration: InputDecoration(
+                        labelText: 'Linie',
+                        hintText: 'z. B. Linie 1',
+                        isDense: true,
+                        filled: true,
+                        fillColor: colors.surface.withAlpha(180),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(color: colors.line),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(color: colors.line),
+                        ),
+                      ),
+                      onChanged: (v) =>
+                          setModal(() => selectedLine = v.trim()),
+                    ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Maschine (Einteilung)',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: colors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  if (machines.isNotEmpty)
+                    DropdownButtonFormField<String>(
+                      initialValue: selectedMachine.isEmpty ||
+                              !machines.contains(selectedMachine)
+                          ? ''
+                          : selectedMachine,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: 'Maschine wählen',
+                        isDense: true,
+                        filled: true,
+                        fillColor: colors.surface.withAlpha(180),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(color: colors.line),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(color: colors.line),
+                        ),
+                      ),
+                      items: [
+                        const DropdownMenuItem(
+                          value: '',
+                          child: Text('Keine Maschine'),
+                        ),
+                        for (final m in machines)
+                          DropdownMenuItem(value: m, child: Text(m)),
+                      ],
+                      onChanged: (v) =>
+                          setModal(() => selectedMachine = v ?? ''),
+                    )
+                  else
+                    TextFormField(
+                      initialValue: selectedMachine,
+                      decoration: InputDecoration(
+                        labelText: 'Maschine',
+                        hintText: 'z. B. Heidelberg XL 106',
+                        isDense: true,
+                        filled: true,
+                        fillColor: colors.surface.withAlpha(180),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(color: colors.line),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(color: colors.line),
+                        ),
+                      ),
+                      onChanged: (v) =>
+                          setModal(() => selectedMachine = v.trim()),
+                    ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Bereits eingeteilt',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: colors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  if (dayCrew.isEmpty)
+                    Text(
+                      'Noch niemand für diesen Tag eingetragen.',
+                      style: TextStyle(color: colors.muted, fontSize: 12),
+                    )
+                  else
+                    for (final c in dayCrew)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text(
+                          '• ${c.shortLine}',
+                          style: TextStyle(
+                            color: colors.primary,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
                   if (canAssign && people.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     Text(
-                      'Wer hat diese Schicht?',
+                      'Wer hat Schicht? (auswählen)',
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         color: colors.ink,
@@ -261,15 +474,15 @@ Future<void> _pickShift({
                     ),
                     const SizedBox(height: 6),
                     ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 140),
+                      constraints: const BoxConstraints(maxHeight: 160),
                       child: ListView(
                         shrinkWrap: true,
                         children: [
                           for (final p in people)
                             CheckboxListTile(
                               dense: true,
-                              contentPadding: EdgeInsets.zero,
-                              value: selectedEmails.contains(p.email.toLowerCase()),
+                              value: selectedEmails
+                                  .contains(p.email.toLowerCase()),
                               onChanged: (v) {
                                 setModal(() {
                                   final key = p.email.toLowerCase();
@@ -296,10 +509,10 @@ Future<void> _pickShift({
                   ],
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
-                    value: bandOrder.contains(band) ? band : bandOrder.first,
+                    initialValue: groupOrder.contains(group) ? group : groupOrder.first,
                     isExpanded: true,
                     decoration: InputDecoration(
-                      labelText: 'Schichtart',
+                      labelText: 'Schichtnummer',
                       isDense: true,
                       filled: true,
                       fillColor: colors.surface.withAlpha(180),
@@ -313,20 +526,23 @@ Future<void> _pickShift({
                       ),
                     ),
                     items: [
-                      for (final b in bandOrder)
-                        DropdownMenuItem(value: b, child: Text(b)),
+                      for (final g in groupOrder)
+                        DropdownMenuItem(
+                          value: g,
+                          child: Text(groupTitles[g] ?? g),
+                        ),
                     ],
                     onChanged: (v) {
                       if (v == null) return;
                       setModal(() {
-                        band = v;
+                        group = v;
                         choiceKey = null;
                       });
                     },
                   ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<String>(
-                    value: choiceKey != null &&
+                    initialValue: choiceKey != null &&
                             filtered.any((c) => choiceValueOf(c) == choiceKey)
                         ? choiceKey
                         : (filtered.isEmpty
@@ -334,7 +550,7 @@ Future<void> _pickShift({
                             : choiceValueOf(filtered.first)),
                     isExpanded: true,
                     decoration: InputDecoration(
-                      labelText: 'Zeit / Schichtnummer',
+                      labelText: 'Uhrzeit',
                       isDense: true,
                       filled: true,
                       fillColor: colors.surface.withAlpha(180),
@@ -351,7 +567,11 @@ Future<void> _pickShift({
                       for (final c in filtered)
                         DropdownMenuItem(
                           value: choiceValueOf(c),
-                          child: Text(c.subtitle),
+                          child: Text(
+                            c.label == 'Frei' || c.label == 'Urlaub'
+                                ? c.subtitle
+                                : c.time,
+                          ),
                         ),
                     ],
                     onChanged: (v) => setModal(() => choiceKey = v),
@@ -376,11 +596,15 @@ Future<void> _pickShift({
                         emails.isEmpty && selfEmail != null
                             ? [selfEmail.toLowerCase()]
                             : emails,
+                        selectedLine,
+                        selectedMachine,
                       );
                     },
                     child: const Text('Übernehmen'),
                   ),
                 ],
+                  ),
+                ),
               ),
             ),
           );
@@ -403,7 +627,13 @@ class _SchichtplanScreenState extends ConsumerState<SchichtplanScreen> {
     if (kPlanYears.contains(now)) return now;
     return kPlanYears.first;
   }();
+  int _month = () {
+    final now = DateTime.now();
+    if (now.year == 2026 && now.month < 12) return 12;
+    return now.month;
+  }();
   bool _ensured = false;
+  final ScrollController _weekScroll = ScrollController();
 
   @override
   void initState() {
@@ -411,12 +641,59 @@ class _SchichtplanScreenState extends ConsumerState<SchichtplanScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _ensured) return;
       _ensured = true;
+      ref.read(appSettingsProvider.notifier).applyCanonicalSchichtBands();
       final n = ref.read(planCatalogProvider.notifier);
       n.ensureEmptyYears();
       final all = ref.read(planCatalogProvider).mine;
-      if (!all.any((s) => s.year == _year)) {
+      if (!all.any((s) => s.year == _year && s.weekNumber >= planStartWeek(_year))) {
         n.clearYear(_year);
       }
+      _goToToday();
+    });
+  }
+
+  @override
+  void dispose() {
+    _weekScroll.dispose();
+    super.dispose();
+  }
+
+  void _goToToday() {
+    if (!mounted) return;
+    final now = DateTime.now();
+    var y = now.year;
+    var m = now.month;
+    if (!kPlanYears.contains(y)) {
+      y = kPlanYears.first;
+      m = y == 2026 ? 12 : 1;
+    } else if (y == 2026 && m < 12) {
+      m = 12;
+    }
+    setState(() {
+      _year = y;
+      _month = m;
+    });
+  }
+
+  void _shiftMonth(int delta) {
+    var y = _year;
+    var m = _month + delta;
+    while (m < 1) {
+      m += 12;
+      y -= 1;
+    }
+    while (m > 12) {
+      m -= 12;
+      y += 1;
+    }
+    if (!kPlanYears.contains(y)) return;
+    if (y == 2026 && m < 12) {
+      y = 2026;
+      m = 12;
+    }
+    setState(() {
+      _year = y;
+      _month = m;
     });
   }
 
@@ -448,11 +725,25 @@ class _SchichtplanScreenState extends ConsumerState<SchichtplanScreen> {
         if (u.active && !isPendingInviteEmail(u.email) && !u.isProtectedDeveloper)
           u,
     ]..sort((a, b) => a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase()));
-    var plan = [for (final s in planAll) if (s.year == _year) s];
+    final startWeek = planStartWeek(_year);
+    var plan = [
+      for (final s in planAll)
+        if (s.year == _year && s.weekNumber >= startWeek) s,
+    ];
     if (plan.isEmpty) {
       // Show empty weeks immediately while ensure runs.
       plan = buildEmptyShiftWeeks(_year);
     }
+    final lineItems = ref.watch(linesCatalogProvider);
+    final lineNames = [
+      for (final l in lineItems)
+        if (l.name.trim().isNotEmpty) l.name.trim(),
+    ];
+    final machineItems = ref.watch(machinesCatalogProvider);
+    final machineNames = [
+      for (final m in machineItems)
+        if (m.name.trim().isNotEmpty) m.name.trim(),
+    ];
     final choices = _choicesFromSettings(settings);
     final currentShift = settings.autoEconomicsReady
         ? settings.shiftLabelAt(now)
@@ -485,272 +776,280 @@ class _SchichtplanScreenState extends ConsumerState<SchichtplanScreen> {
     for (final slot in plan) {
       weeks.putIfAbsent(slot.weekNumber, () => []).add(slot);
     }
-    final weekNumbers = weeks.keys.toList()..sort();
+    final weekNumbers = [
+      for (final w in (weeks.keys.toList()..sort()))
+        if (w >= startWeek) w,
+    ];
     final year = _year;
     final currentKw = _isoWeekOf(DateTime.now());
+    final monthWeekNumbers = _weekNumbersForMonth(
+      year: year,
+      month: _month,
+      available: weekNumbers,
+    );
 
     return SchichtShell(
-      currentPath: '/einstellungen',
+      currentPath: '/schichtplan',
       title: 'Schichtplan',
       titleIcon: Icons.calendar_month_outlined,
       showBottomNav: true,
+      expandBody: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppReveal(
-            index: 0,
-            child: SchichtPanel(
-              borderColor: colors.primary,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: colors.primary.withAlpha(48),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: colors.primary,
-                        width: 1.5,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Schichtnummer jetzt',
-                          style: TextStyle(
-                            color: colors.muted,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
+          SchichtPanel(
+            borderColor: colors.primary,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Monatsansicht: Tag tippen = Schicht vergeben. KW-Zeile = ganze Woche setzen.',
+                  style: TextStyle(color: colors.muted, fontSize: 13),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Zuteilung: 1 Früh · 3+5 Spät · 2/4/6/7 Nacht · Linie · Maschine',
+                  style: TextStyle(color: colors.muted, fontSize: 12),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final y in kPlanYears)
+                      FilledButton(
+                        onPressed: () {
+                          setState(() {
+                            _year = y;
+                            _month = y == 2026 ? 12 : 1;
+                                                });
+                          final all = ref.read(planCatalogProvider).mine;
+                          if (!all.any((s) => s.year == y)) {
+                            notifier.clearYear(y);
+                          }
+                        },
+                        style: FilledButton.styleFrom(
+                          backgroundColor:
+                              _year == y ? colors.primary : colors.surface,
+                          foregroundColor:
+                              _year == y ? colors.onPrimary : colors.ink,
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          currentNummer.isNotEmpty
-                              ? currentNummer
-                              : (currentShift == '—' ||
-                                      currentShift == 'Außerhalb'
-                                  ? 'Keine aktive Schicht'
-                                  : currentShift),
-                          style: TextStyle(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 26,
-                            color: colors.primary,
-                          ),
-                        ),
-                        if (currentNummer.isNotEmpty &&
-                            currentShift.isNotEmpty &&
-                            currentShift != '—' &&
-                            currentShift != currentNummer) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            currentShift,
-                            style: TextStyle(
-                              color: colors.muted,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ],
+                        child: Text('$y'),
+                      ),
+                    OutlinedButton(
+                      onPressed: _goToToday,
+                      child: const Text('Heute'),
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  const Text(
-                    'Eigenen Schichtplan machen',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Expanded(
+            child: weekNumbers.isEmpty
+                ? Center(
+                    child: Text(
+                      'Kalender wird geladen…',
+                      style: TextStyle(color: colors.muted),
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '1. Tag tippen → Schichtnummer wählen\n'
-                    '2. Oder ganze KW mit Chip setzen\n'
-                    '3. Alles wird automatisch gespeichert',
-                    style: TextStyle(color: colors.muted, fontSize: 13),
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                  )
+                : ListView(
+                    controller: _weekScroll,
+                    padding: const EdgeInsets.only(bottom: 24),
                     children: [
-                      _LegendDot(
-                        color: shift.early,
-                        label: settings.earlyCount > 0
-                            ? 'Früh · Schicht ${settings.earlyCount}'
-                            : 'Früh',
-                      ),
-                      _LegendDot(
-                        color: shift.late,
-                        label: settings.lateCount > 0
-                            ? 'Spät · Schicht ${settings.lateCount}'
-                            : 'Spät',
-                      ),
-                      _LegendDot(
-                        color: shift.night,
-                        label: settings.nightCount > 0
-                            ? 'Nacht · Schicht ${settings.nightCount}'
-                            : 'Nacht',
-                      ),
-                      const _LegendDot(
-                        color: Color(0xFF98A7BC),
-                        label: 'Frei',
-                      ),
-                      const _LegendDot(
-                        color: Color(0xFF61DB69),
-                        label: 'Urlaub',
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Jahr wählen — Kalender ist leer zum selbst Eintragen',
-                    style: TextStyle(color: colors.muted, fontSize: 12),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final y in kPlanYears)
-                        SizedBox(
-                          width: 88,
-                          child: FilledButton(
-                            onPressed: () {
-                              setState(() => _year = y);
-                              final all = ref.read(planCatalogProvider).mine;
-                              if (!all.any((s) => s.year == y)) {
-                                notifier.clearYear(y);
-                              }
-                            },
-                            style: FilledButton.styleFrom(
-                              backgroundColor: _year == y
-                                  ? colors.primary
-                                  : colors.surface,
-                              foregroundColor: _year == y
-                                  ? colors.onPrimary
-                                  : colors.ink,
-                            ),
-                            child: Text('$y'),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () {
-                            notifier.clearYear(_year);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  'Kalender $_year geleert — Tage selbst eintragen.',
-                                ),
+                      AppReveal(
+                        index: 0,
+                        child: _CalendarMonthPanel(
+                          year: year,
+                          month: _month,
+                          weeks: weeks,
+                          weekNumbersInMonth: monthWeekNumbers,
+                          shift: shift,
+                          currentKw: currentKw,
+                          canAssign: canAssign,
+                          crewByWeek: {
+                            for (final wn in monthWeekNumbers)
+                              wn: crewForWeek(
+                                byEmail: planState.byEmail,
+                                namesByEmail: namesByEmail,
+                                year: year,
+                                weekNumber: wn,
                               ),
+                          },
+                          onPrev: () => _shiftMonth(-1),
+                          onNext: () => _shiftMonth(1),
+                          onSetWeek: (wn, label) {
+                            final nr = switch (label) {
+                              'Früh' => settings.earlyCount,
+                              'Spät' => settings.lateCount,
+                              'Nacht' => settings.nightCount,
+                              _ => 0,
+                            };
+                            final detail = switch (label) {
+                              'Frei' || 'Urlaub' =>
+                                label == 'Urlaub' ? 'Urlaub' : '',
+                              _ when nr > 0 => 'Schicht $nr',
+                              'Früh' => 'Frühschicht',
+                              'Spät' => 'Spätschicht',
+                              'Nacht' => 'Nachtschicht',
+                              _ => label,
+                            };
+                            notifier.setWeekLabel(
+                              weekNumber: wn,
+                              year: year,
+                              label: label,
+                              earlyTime: earlyTime,
+                              lateTime: lateTime,
+                              nightTime: nightTime,
+                              detail: detail,
+                              time: label == 'Urlaub' ? 'Urlaub' : null,
                             );
                           },
-                          child: Text('$_year leeren'),
+                          onTapDay: (slot) async {
+                            final wn = slot.weekNumber;
+                            final weekCrew = crewForWeek(
+                              byEmail: planState.byEmail,
+                              namesByEmail: namesByEmail,
+                              year: year,
+                              weekNumber: wn,
+                            );
+                            final dayKey = slot.day.split(' ').first;
+                            await _pickShift(
+                              context: context,
+                              choices: choices,
+                              slot: slot,
+                              canAssign: canAssign,
+                              people: assignable,
+                              lines: lineNames,
+                              machines: machineNames,
+                              dayCrew: [
+                                for (final c in weekCrew)
+                                  if (c.day == dayKey) c,
+                              ],
+                              selfEmail: access.account?.email,
+                              onPicked: (c, emails, line, machine) {
+                                final detail = c.count > 0
+                                    ? 'Schicht ${c.count}'
+                                    : (c.detail.isEmpty
+                                        ? (c.label == 'Frei' ? '' : c.label)
+                                        : c.detail);
+                                notifier.applyChoice(
+                                  slot: slot,
+                                  label: c.label,
+                                  time: c.time,
+                                  detail: detail,
+                                  line: line,
+                                  machine: machine,
+                                  forEmails: emails,
+                                );
+                              },
+                            );
+                          },
                         ),
                       ),
+                      const SizedBox(height: 12),
+                      for (var i = 0; i < monthWeekNumbers.length; i++) ...[
+                        AppReveal(
+                          index: i + 1,
+                          child: _WeekCard(
+                            weekNumber: monthWeekNumbers[i],
+                            year: year,
+                            slots: weeks[monthWeekNumbers[i]] ?? const [],
+                            shift: shift,
+                            earlyCount: settings.earlyCount,
+                            lateCount: settings.lateCount,
+                            nightCount: settings.nightCount,
+                            highlight: monthWeekNumbers[i] == currentKw &&
+                                year == DateTime.now().year,
+                            compact: false,
+                            crew: crewForWeek(
+                              byEmail: planState.byEmail,
+                              namesByEmail: namesByEmail,
+                              year: year,
+                              weekNumber: monthWeekNumbers[i],
+                            ),
+                            onPickDay: (slot) async {
+                              final wn = slot.weekNumber;
+                              final weekCrew = crewForWeek(
+                                byEmail: planState.byEmail,
+                                namesByEmail: namesByEmail,
+                                year: year,
+                                weekNumber: wn,
+                              );
+                              final dayKey = slot.day.split(' ').first;
+                              await _pickShift(
+                                context: context,
+                                choices: choices,
+                                slot: slot,
+                                canAssign: canAssign,
+                                people: assignable,
+                                lines: lineNames,
+                                machines: machineNames,
+                                dayCrew: [
+                                  for (final c in weekCrew)
+                                    if (c.day == dayKey) c,
+                                ],
+                                selfEmail: access.account?.email,
+                                onPicked: (c, emails, line, machine) {
+                                  final detail = c.count > 0
+                                      ? 'Schicht ${c.count}'
+                                      : (c.detail.isEmpty
+                                          ? (c.label == 'Frei' ? '' : c.label)
+                                          : c.detail);
+                                  notifier.applyChoice(
+                                    slot: slot,
+                                    label: c.label,
+                                    time: c.time,
+                                    detail: detail,
+                                    line: line,
+                                    machine: machine,
+                                    forEmails: emails,
+                                  );
+                                },
+                              );
+                            },
+                            onSetWeek: (label) {
+                              final wn = monthWeekNumbers[i];
+                              final nr = switch (label) {
+                                'Früh' => settings.earlyCount,
+                                'Spät' => settings.lateCount,
+                                'Nacht' => settings.nightCount,
+                                _ => 0,
+                              };
+                              final detail = switch (label) {
+                                'Frei' || 'Urlaub' =>
+                                  label == 'Urlaub' ? 'Urlaub' : '',
+                                _ when nr > 0 => 'Schicht $nr',
+                                'Früh' => 'Frühschicht',
+                                'Spät' => 'Spätschicht',
+                                'Nacht' => 'Nachtschicht',
+                                _ => label,
+                              };
+                              notifier.setWeekLabel(
+                                weekNumber: wn,
+                                year: year,
+                                label: label,
+                                earlyTime: earlyTime,
+                                lateTime: lateTime,
+                                nightTime: nightTime,
+                                detail: detail,
+                                time: label == 'Urlaub' ? 'Urlaub' : null,
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
                     ],
                   ),
-                ],
-              ),
-            ),
           ),
-          const SizedBox(height: 16),
-          AppReveal(
-            index: 1,
-            child: SchichtPanel(
-              child: Text(
-                'Jahr $_year: alle Tage sind Frei — tippe einen Tag oder eine KW, um einzutragen.',
-                style: TextStyle(color: colors.muted, fontSize: 13),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          for (var wi = 0; wi < weekNumbers.length; wi++) ...[
-              _WeekCard(
-                  weekNumber: weekNumbers[wi],
-                  year: year,
-                  slots: weeks[weekNumbers[wi]]!,
-                  shift: shift,
-                  earlyCount: settings.earlyCount,
-                  lateCount: settings.lateCount,
-                  nightCount: settings.nightCount,
-                  highlight: weekNumbers[wi] == currentKw &&
-                      year == DateTime.now().year,
-                  onPickDay: (slot) async {
-                    await _pickShift(
-                      context: context,
-                      choices: choices,
-                      slot: slot,
-                      canAssign: canAssign,
-                      people: assignable,
-                      selfEmail: access.account?.email,
-                      onPicked: (c, emails) {
-                        final detail = c.count > 0
-                            ? 'Schicht ${c.count}'
-                            : (c.detail.isEmpty
-                                ? (c.label == 'Frei' ? '' : c.label)
-                                : c.detail);
-                        notifier.applyChoice(
-                          slot: slot,
-                          label: c.label,
-                          time: c.time,
-                          detail: detail,
-                          forEmails: emails,
-                        );
-                      },
-                    );
-                  },
-                  crew: crewForWeek(
-                    byEmail: planState.byEmail,
-                    namesByEmail: namesByEmail,
-                    year: year,
-                    weekNumber: weekNumbers[wi],
-                  ),
-                  onSetWeek: (label) {
-                    final nr = switch (label) {
-                      'Früh' => settings.earlyCount,
-                      'Spät' => settings.lateCount,
-                      'Nacht' => settings.nightCount,
-                      _ => 0,
-                    };
-                    final detail = switch (label) {
-                      'Frei' || 'Urlaub' => label == 'Urlaub' ? 'Urlaub' : '',
-                      _ when nr > 0 => 'Schicht $nr',
-                      'Früh' => 'Frühschicht',
-                      'Spät' => 'Spätschicht',
-                      'Nacht' => 'Nachtschicht',
-                      _ => label,
-                    };
-                    notifier.setWeekLabel(
-                      weekNumber: weekNumbers[wi],
-                      year: year,
-                      label: label,
-                      earlyTime: earlyTime,
-                      lateTime: lateTime,
-                      nightTime: nightTime,
-                      detail: detail,
-                      time: label == 'Urlaub'
-                          ? 'Urlaub'
-                          : null,
-                    );
-                  },
-              ),
-              const SizedBox(height: 12),
-            ],
         ],
       ),
     );
   }
 }
+
 
 int _isoWeekOf(DateTime date) {
   final thursday = date.add(Duration(days: 4 - date.weekday));
@@ -760,25 +1059,374 @@ int _isoWeekOf(DateTime date) {
   return ((thursday.difference(firstMonday).inDays) ~/ 7) + 1;
 }
 
-class _LegendDot extends StatelessWidget {
-  const _LegendDot({required this.color, required this.label});
+const _deMonths = <String>[
+  'Januar',
+  'Februar',
+  'März',
+  'April',
+  'Mai',
+  'Juni',
+  'Juli',
+  'August',
+  'September',
+  'Oktober',
+  'November',
+  'Dezember',
+];
 
-  final Color color;
-  final String label;
+
+
+List<int> _weekNumbersForMonth({
+  required int year,
+  required int month,
+  required List<int> available,
+}) {
+  final first = DateTime(year, month, 1);
+  final last = DateTime(year, month + 1, 0);
+  final set = <int>{};
+  for (var d = first; !d.isAfter(last); d = d.add(const Duration(days: 1))) {
+    final kw = _isoWeekOf(d);
+    // ISO week can belong to adjacent year; only keep weeks present in plan year.
+    if (available.contains(kw)) set.add(kw);
+  }
+  final out = set.toList()..sort();
+  return out;
+}
+
+class _CalendarMonthPanel extends StatefulWidget {
+  const _CalendarMonthPanel({
+    required this.year,
+    required this.month,
+    required this.weeks,
+    required this.weekNumbersInMonth,
+    required this.shift,
+    required this.currentKw,
+    required this.onPrev,
+    required this.onNext,
+    required this.onTapDay,
+    required this.onSetWeek,
+    this.canAssign = false,
+    this.crewByWeek = const {},
+  });
+
+  final int year;
+  final int month;
+  final Map<int, List<ShiftSlot>> weeks;
+  final List<int> weekNumbersInMonth;
+  final ShiftColorTheme shift;
+  final int currentKw;
+  final VoidCallback onPrev;
+  final VoidCallback onNext;
+  final ValueChanged<ShiftSlot> onTapDay;
+  final void Function(int weekNumber, String label) onSetWeek;
+  final bool canAssign;
+  final Map<int, List<ShiftCrewMember>> crewByWeek;
+
+  @override
+  State<_CalendarMonthPanel> createState() => _CalendarMonthPanelState();
+}
+
+class _CalendarMonthPanelState extends State<_CalendarMonthPanel> {
+  int? _activeWeek;
+
+  @override
+  void didUpdateWidget(covariant _CalendarMonthPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.month != widget.month || oldWidget.year != widget.year) {
+      _activeWeek = null;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    final colors = AppColors.of(context);
+    final year = widget.year;
+    final month = widget.month;
+    final title = '${_deMonths[month - 1]} $year';
+    final now = DateTime.now();
+    final isCurrentMonth = year == now.year && month == now.month;
+    final active = _activeWeek ??
+        (widget.weekNumbersInMonth.contains(widget.currentKw) &&
+                year == now.year
+            ? widget.currentKw
+            : (widget.weekNumbersInMonth.isEmpty
+                ? null
+                : widget.weekNumbersInMonth.first));
+    final activeSlots = active == null
+        ? const <ShiftSlot>[]
+        : (widget.weeks[active] ?? const <ShiftSlot>[]);
+    final activeLabel =
+        activeSlots.isEmpty ? 'Frei' : activeSlots.first.label;
+
+    return SchichtPanel(
+      borderColor:
+          isCurrentMonth ? colors.primary : colors.primary.withAlpha(120),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              IconButton(
+                tooltip: 'Vorheriger Monat',
+                onPressed: widget.onPrev,
+                icon: const Icon(Icons.chevron_left),
+              ),
+              Expanded(
+                child: Column(
+                  children: [
+                    Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 20,
+                        color: isCurrentMonth ? colors.primary : colors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      widget.weekNumbersInMonth.isEmpty
+                          ? 'Keine Planwochen'
+                          : 'KW ${widget.weekNumbersInMonth.first}–${widget.weekNumbersInMonth.last} · Schichten tippen',
+                      style: TextStyle(color: colors.muted, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Nächster Monat',
+                onPressed: widget.onNext,
+                icon: const Icon(Icons.chevron_right),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            widget.canAssign
+                ? 'Tag tippen: Personen, Linie, Maschine. KW wählen: ganze Woche setzen.'
+                : 'Tag tippen: eigene Schicht setzen.',
+            style: TextStyle(color: colors.muted, fontSize: 12),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              const SizedBox(width: 44),
+              for (final d in const ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'])
+                Expanded(
+                  child: Text(
+                    d,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: colors.muted,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          for (final wn in widget.weekNumbersInMonth)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 44,
+                    child: AppPressable(
+                      onTap: () => setState(() => _activeWeek = wn),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: active == wn
+                              ? colors.primary.withAlpha(40)
+                              : colors.surface,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: active == wn
+                                ? colors.primary
+                                : colors.primary.withAlpha(60),
+                          ),
+                        ),
+                        child: Text(
+                          'KW\n$wn',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 10,
+                            height: 1.1,
+                            fontWeight: FontWeight.w900,
+                            color: active == wn ? colors.primary : colors.ink,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  for (final day in const [
+                    'Mo',
+                    'Di',
+                    'Mi',
+                    'Do',
+                    'Fr',
+                    'Sa',
+                    'So',
+                  ])
+                    Expanded(child: _dayCell(wn, day, colors, now, active)),
+                ],
+              ),
+            ),
+          if (widget.weekNumbersInMonth.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              child: Text(
+                'In diesem Monat liegen keine Planwochen. Mit den Pfeilen weiterblättern.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: colors.muted, fontSize: 13),
+              ),
+            )
+          else if (active != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              'KW $active · ganze Woche setzen',
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 13,
+                color: colors.ink,
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 40,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: kShiftLabels.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 6),
+                itemBuilder: (context, i) {
+                  final option = kShiftLabels[i];
+                  return ChoiceChip(
+                    label: Text(option),
+                    selected: activeLabel == option,
+                    onSelected: (_) => widget.onSetWeek(active, option),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Oder einzelnen Tag im Raster tippen, um Schicht und Besetzung zu vergeben.',
+              style: TextStyle(color: colors.muted, fontSize: 11),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _dayCell(
+    int wn,
+    String day,
+    AppColors colors,
+    DateTime now,
+    int? active,
+  ) {
+    final slots = widget.weeks[wn] ?? const <ShiftSlot>[];
+    ShiftSlot? slot;
+    for (final s in slots) {
+      if (s.day.startsWith(day)) {
+        slot = s;
+        break;
+      }
+    }
+    if (slot == null) {
+      return const SizedBox(height: 58);
+    }
+    final datePart = slot.day.split(' ').skip(1).join(' ');
+    final bits = datePart.split('.');
+    final dayNum = int.tryParse(bits.isNotEmpty ? bits[0] : '') ?? 0;
+    final monNum = bits.length > 1 ? int.tryParse(bits[1]) ?? 0 : 0;
+    final inMonth = monNum == widget.month;
+    final label = slot.label;
+    final accent = widget.shift.forLabel(label);
+    final isToday = now.year == widget.year &&
+        now.month == widget.month &&
+        now.day == dayNum &&
+        inMonth;
+    final crew = widget.crewByWeek[wn] ?? const <ShiftCrewMember>[];
+    final dayCrew = [
+      for (final c in crew)
+        if (c.day == day) c,
+    ];
+    final crewHint = dayCrew.isEmpty
+        ? ''
+        : (dayCrew.length == 1
+            ? dayCrew.first.name.split(' ').first
+            : '${dayCrew.length} Pers.');
+
+    final child = Container(
+      height: 58,
+      margin: const EdgeInsets.symmetric(horizontal: 2),
+      padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 2),
+      decoration: BoxDecoration(
+        color: inMonth
+            ? accent.withAlpha(label == 'Frei' ? 28 : 90)
+            : colors.surface.withAlpha(80),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: isToday
+              ? colors.primary
+              : (active == wn && inMonth
+                  ? colors.primary.withAlpha(160)
+                  : accent.withAlpha(inMonth ? 160 : 40)),
+          width: isToday ? 2 : 1,
         ),
-        const SizedBox(width: 6),
-        Text(label, style: const TextStyle(fontSize: 12)),
-      ],
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            dayNum > 0 ? '$dayNum' : '·',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w900,
+              color: inMonth ? colors.ink : colors.muted.withAlpha(120),
+            ),
+          ),
+          Text(
+            inMonth
+                ? (label == 'Frei'
+                    ? 'frei'
+                    : (label.length <= 5 ? label : label.substring(0, 4)))
+                : '',
+            maxLines: 1,
+            overflow: TextOverflow.clip,
+            style: TextStyle(
+              fontSize: 9,
+              fontWeight: FontWeight.w700,
+              color: inMonth ? accent : colors.muted,
+            ),
+          ),
+          if (inMonth && crewHint.isNotEmpty)
+            Text(
+              crewHint,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 8,
+                fontWeight: FontWeight.w600,
+                color: colors.ink.withAlpha(180),
+              ),
+            ),
+        ],
+      ),
+    );
+
+    if (!inMonth) return child;
+    final tapped = slot;
+    return AppPressable(
+      onTap: () {
+        setState(() => _activeWeek = wn);
+        widget.onTapDay(tapped);
+      },
+      child: child,
     );
   }
 }
@@ -796,6 +1444,7 @@ class _WeekCard extends StatelessWidget {
     required this.onSetWeek,
     this.crew = const [],
     this.highlight = false,
+    this.compact = false,
   });
 
   final int weekNumber;
@@ -809,6 +1458,7 @@ class _WeekCard extends StatelessWidget {
   final ValueChanged<String> onSetWeek;
   final List<ShiftCrewMember> crew;
   final bool highlight;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -837,148 +1487,107 @@ class _WeekCard extends StatelessWidget {
       if (time.isNotEmpty && time != 'Frei' && time != 'Urlaub') time,
     ];
 
-    return SchichtPanel(
-      borderColor: highlight ? colors.primary : accent.withAlpha(160),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+    final ordered = [
+      for (final day in const ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'])
+        ...slots.where((s) => s.day.startsWith(day)),
+    ];
+    final dayRows = ordered.isEmpty ? slots : ordered;
+
+    final header = Row(
             children: [
               Expanded(
                 child: Text(
                   'KW $weekNumber · $year${highlight ? ' · diese Woche' : ''}',
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
+                    fontSize: 16,
                     color: highlight ? colors.primary : accent,
                   ),
                 ),
               ),
-              Flexible(
-                child: Text(
-                  headBits.join(' · '),
-                  textAlign: TextAlign.end,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: colors.muted, fontSize: 11),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final option in kShiftLabels)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      label: Text(option),
-                      selected: label == option,
-                      onSelected: (_) => onSetWeek(option),
-                    ),
+              if (headBits.isNotEmpty)
+                Flexible(
+                  child: Text(
+                    headBits.join(' · '),
+                    textAlign: TextAlign.end,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: colors.muted, fontSize: 11),
                   ),
-              ],
+                ),
+            ],
+          );
+
+    return SchichtPanel(
+      borderColor: highlight ? colors.primary : accent.withAlpha(160),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header,
+          if (compact) ...[
+            const SizedBox(height: 6),
+            Text(
+              'Tippen zum Aufklappen · ${dayRows.length} Tage',
+              style: TextStyle(color: colors.muted, fontSize: 12),
+            ),
+          ] else ...[
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 40,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: kShiftLabels.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 6),
+              itemBuilder: (context, i) {
+                final option = kShiftLabels[i];
+                return ChoiceChip(
+                  label: Text(option),
+                  selected: label == option,
+                  onSelected: (_) => onSetWeek(option),
+                );
+              },
             ),
           ),
-          const SizedBox(height: 10),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final slot in slots)
-                Expanded(
-                  child: AppPressable(
-                    onTap: () => onPickDay(slot),
-                    child: Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 2),
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 8,
-                        horizontal: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: shift
-                            .forLabel(slot.label)
-                            .withAlpha(slot.label == 'Frei' ? 40 : 70),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: shift.forLabel(slot.label).withAlpha(180),
-                        ),
-                      ),
-                      child: Column(
-                        children: [
-                          Text(
-                            slot.day.split(' ').first,
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: colors.muted,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            _dayNummer(slot),
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              color: shift.forLabel(slot.label),
-                              fontSize: 12,
-                              height: 1.1,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            slot.label == 'Frei'
-                                ? 'frei'
-                                : (slot.label == 'Urlaub' ? 'Urlaub' : slot.label),
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: colors.muted,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _dayTime(slot),
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: colors.muted,
-                              fontSize: 9,
-                              height: 1.1,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
+          for (var i = 0; i < dayRows.length; i++) ...[
+            if (i > 0) const SizedBox(height: 8),
+            _PhoneDayRow(
+              slot: dayRows[i],
+              shift: shift,
+              nummer: _dayNummer(dayRows[i]),
+              timeLabel: _dayTime(dayRows[i]),
+              assignment: [
+                if (dayRows[i].line.trim().isNotEmpty)
+                  'Linie ${dayRows[i].line.trim()}',
+                if (dayRows[i].machine.trim().isNotEmpty)
+                  'Maschine ${dayRows[i].machine.trim()}',
+              ].join(' · '),
+              people: [
+                for (final c in crew)
+                  if (c.day == dayRows[i].day.split(' ').first) c.shortLine,
+              ],
+              onTap: () => onPickDay(dayRows[i]),
+            ),
+          ],
+          const SizedBox(height: 12),
           Text(
-            'Wer hat Schicht',
+            'Besetzung diese Woche',
             style: TextStyle(
               fontWeight: FontWeight.w800,
-              fontSize: 12,
+              fontSize: 13,
               color: colors.ink,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           if (crew.isEmpty)
             Text(
-              'Noch niemand eingetragen — Tag tippen und Personen wählen.',
-              style: TextStyle(color: colors.muted, fontSize: 11),
+              'Noch niemand eingeteilt — Leitung / Schichtführer tippt einen Tag und wählt Personen.',
+              style: TextStyle(color: colors.muted, fontSize: 12),
             )
           else
             for (final day in const ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'])
               if (crew.any((c) => c.day == day))
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
+                  padding: const EdgeInsets.only(bottom: 6),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -987,8 +1596,8 @@ class _WeekCard extends StatelessWidget {
                         child: Text(
                           day,
                           style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 11,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 12,
                             color: colors.primary,
                           ),
                         ),
@@ -997,31 +1606,33 @@ class _WeekCard extends StatelessWidget {
                         child: Text(
                           [
                             for (final c in crew.where((e) => e.day == day))
-                              c.shortLine,
+                              c.nameAndShift,
                           ].join(' · '),
                           style: TextStyle(
-                            color: colors.muted,
-                            fontSize: 11,
-                            height: 1.25,
+                            color: colors.ink,
+                            fontSize: 12,
+                            height: 1.3,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
                     ],
                   ),
                 ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(
-            'Tag tippen = Schicht & Personen · Chip = ganze Woche (nur du)',
+            'Tag tippen = Details · Monat oben blättern',
             style: TextStyle(color: colors.muted, fontSize: 11),
           ),
+          ],
         ],
       ),
     );
   }
 
   String _dayNummer(ShiftSlot slot) {
-    if (slot.label == 'Frei') return '–';
-    if (slot.label == 'Urlaub') return 'U';
+    if (slot.label == 'Frei') return 'Frei';
+    if (slot.label == 'Urlaub') return 'Urlaub';
     final n = _nummerForSlot(slot, earlyCount, lateCount, nightCount);
     if (n.isNotEmpty) return n;
     return slot.label;
@@ -1030,6 +1641,141 @@ class _WeekCard extends StatelessWidget {
   String _dayTime(ShiftSlot slot) {
     if (slot.label == 'Frei' || slot.time == 'Frei') return '';
     if (slot.label == 'Urlaub') return '';
-    return slot.time.replaceAll('–', '\n');
+    return slot.time;
+  }
+}
+
+class _PhoneDayRow extends StatelessWidget {
+  const _PhoneDayRow({
+    required this.slot,
+    required this.shift,
+    required this.nummer,
+    required this.timeLabel,
+    required this.people,
+    required this.onTap,
+    this.assignment = '',
+  });
+
+  final ShiftSlot slot;
+  final ShiftColorTheme shift;
+  final String nummer;
+  final String timeLabel;
+  final String assignment;
+  final List<String> people;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final accent = shift.forLabel(slot.label);
+    final dayTitle = slot.day.trim().isEmpty ? 'Tag' : slot.day.trim();
+    final band = slot.label == 'Frei'
+        ? 'frei'
+        : (slot.label == 'Urlaub' ? 'Urlaub' : slot.label);
+
+    return AppPressable(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        decoration: BoxDecoration(
+          color: accent.withAlpha(slot.label == 'Frei' ? 28 : 55),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: accent.withAlpha(170)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 54,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    dayTitle.split(' ').first,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 15,
+                      color: accent,
+                    ),
+                  ),
+                  if (dayTitle.contains(' '))
+                    Text(
+                      dayTitle.split(' ').skip(1).join(' '),
+                      style: TextStyle(
+                        color: colors.muted,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    nummer,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                      color: colors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    [
+                      band,
+                      if (timeLabel.isNotEmpty) timeLabel,
+                    ].join(' · '),
+                    style: TextStyle(
+                      color: colors.muted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (assignment.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      assignment,
+                      style: TextStyle(
+                        color: colors.primary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                  if (people.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      'Wer: ${people.join(' · ')}',
+                      style: TextStyle(
+                        color: colors.primary,
+                        fontSize: 12,
+                        height: 1.25,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ] else if (slot.label != 'Frei' && slot.label != 'Urlaub') ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      'Wer: noch offen',
+                      style: TextStyle(
+                        color: colors.muted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, color: colors.muted),
+          ],
+        ),
+      ),
+    );
   }
 }

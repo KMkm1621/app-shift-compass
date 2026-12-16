@@ -7,6 +7,7 @@ class AppAssets {
   static const navMehr = 'assets/icons/nav_mehr.svg';
   static const iconFactory = 'assets/icons/icon_factory.svg';
   static const galaxy = 'assets/images/sourced/home/galaxy.webp';
+  static const kbaPress = 'assets/images/sourced/home/kba_press.jpg';
   static const heroShift = 'assets/images/sourced/home/hero_shift.jpg';
   static const machinePhotos = <String>[
     'assets/images/sourced/maschinen/m1.jpg',

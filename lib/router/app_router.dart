@@ -16,15 +16,21 @@ import '../features/schichtplan/schichtplan_screen.dart';
 import '../features/statistik/statistik_screen.dart';
 import '../features/stoerung/stoerung_melden_screen.dart';
 import '../features/urlaub/urlaub_screen.dart';
+import '../features/krank/krank_screen.dart';
+import '../features/tour/erklaer_tour_screen.dart';
 import '../features/zeit/zeiterfassung_screen.dart';
 import '../motion/app_familiarity.dart';
 import '../motion/app_motion.dart';
 import '../providers/access_provider.dart';
+import '../providers/tour_provider.dart';
 
 import '../fluttergo_preview.dart';
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.listen<AccessState>(accessProvider, (_, _) {
+    refresh.value++;
+  });
+  ref.listen<TourState>(tourProvider, (_, _) {
     refresh.value++;
   });
   ref.onDispose(refresh.dispose);
@@ -40,7 +46,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final account = access.account;
       final loggingIn = state.matchedLocation == '/anmelden';
       if (account == null && !loggingIn) return '/anmelden';
-      if (account != null && loggingIn) return '/';
+      final onTour = state.matchedLocation == '/tour';
+      if (account == null && onTour) return '/anmelden';
+      if (account != null && loggingIn) {
+        final tour = ref.read(tourProvider);
+        final needsTour = tour.hydrated && !tour.doneFor(account.email);
+        return needsTour ? '/tour' : '/';
+      }
       return null;
     },
     routes: [
@@ -51,6 +63,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           child: AnmeldenScreen(
             invitePrefill: state.uri.queryParameters['invite'],
           ),
+        ),
+      ),
+      GoRoute(
+        path: '/tour',
+        pageBuilder: (context, state) => AppMotion.page(
+          state: state,
+          child: const ErklaerTourScreen(),
         ),
       ),
       GoRoute(
@@ -149,6 +168,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => AppMotion.page(
           state: state,
           child: const UrlaubScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/krank',
+        pageBuilder: (context, state) => AppMotion.page(
+          state: state,
+          child: const KrankScreen(),
         ),
       ),
     ],

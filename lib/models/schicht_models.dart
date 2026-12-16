@@ -11,6 +11,12 @@ class SchichtTile {
 }
 
 const schichtTiles = <SchichtTile>[
+  SchichtTile(
+    '/tour',
+    'Erklär-Tour',
+    Icons.ondemand_video_outlined,
+    Color(0xFF2582F5),
+  ),
   SchichtTile('/zeit', 'Zeiterfassung', Icons.timer_outlined, Color(0xFF2582F5)),
   SchichtTile(
     '/schichtplan',
@@ -26,7 +32,7 @@ const schichtTiles = <SchichtTile>[
   ),
   SchichtTile(
     '/stoerung',
-    'Störung melden',
+    'Störungsmeldung',
     Icons.warning_amber_outlined,
     Color(0xFFDE4350),
   ),
@@ -57,7 +63,7 @@ const schichtTiles = <SchichtTile>[
   SchichtTile(
     '/leitung',
     'Leitung',
-    Icons.verified_user_outlined,
+    Icons.event_note_outlined,
     Color(0xFF2582F5),
   ),
   SchichtTile(
@@ -65,6 +71,12 @@ const schichtTiles = <SchichtTile>[
     'Urlaub',
     Icons.beach_access_outlined,
     Color(0xFF61DB69),
+  ),
+  SchichtTile(
+    '/krank',
+    'Krankmeldung',
+    Icons.medical_services_outlined,
+    Color(0xFFDE4350),
   ),
   SchichtTile(
     '/entwicklung',
@@ -118,6 +130,8 @@ class ShiftSlot {
   final String label;
   final String time;
   final String detail;
+  final String line;
+  final String machine;
   final Color accent;
   final bool mine;
   const ShiftSlot({
@@ -128,6 +142,8 @@ class ShiftSlot {
     required this.label,
     required this.time,
     this.detail = '',
+    this.line = '',
+    this.machine = '',
     required this.accent,
     this.mine = false,
   });
@@ -136,6 +152,8 @@ class ShiftSlot {
     String? label,
     String? time,
     String? detail,
+    String? line,
+    String? machine,
     Color? accent,
     bool? mine,
   }) {
@@ -147,6 +165,8 @@ class ShiftSlot {
       label: label ?? this.label,
       time: time ?? this.time,
       detail: detail ?? this.detail,
+      line: line ?? this.line,
+      machine: machine ?? this.machine,
       accent: accent ?? this.accent,
       mine: mine ?? this.mine,
     );
@@ -164,6 +184,7 @@ String timeForShiftLabel(
     'Spät' => lateTime,
     'Nacht' => nightTime,
     'Urlaub' => 'Urlaub',
+    'Krank' => 'Krank',
     _ => 'Frei',
   };
 }
@@ -174,11 +195,12 @@ Color accentForShiftLabel(String label) {
     'Spät' => AppColors.late,
     'Nacht' => AppColors.night,
     'Urlaub' => const Color(0xFF61DB69),
+    'Krank' => const Color(0xFFDE4350),
     _ => const Color(0xFF98A7BC),
   };
 }
 
-const kShiftLabels = ['Früh', 'Spät', 'Nacht', 'Frei', 'Urlaub'];
+const kShiftLabels = ['Früh', 'Spät', 'Nacht', 'Frei', 'Urlaub', 'Krank'];
 
 String nextShiftLabel(String current) {
   final i = kShiftLabels.indexOf(current);
@@ -210,9 +232,10 @@ List<ShiftSlot> buildAllShiftWeeks({
 }) {
   final y = year ?? DateTime.now().year;
   final weeks = _isoWeeksInYear(y);
+  final start = planStartWeek(y);
   final out = <ShiftSlot>[];
   const rotation = ['Früh', 'Spät', 'Nacht'];
-  for (var w = 1; w <= weeks; w++) {
+  for (var w = start; w <= weeks; w++) {
     final label = rotation[(w - 1) % 3];
     final accent = switch (label) {
       'Früh' => AppColors.early,
@@ -246,12 +269,16 @@ List<ShiftSlot> buildAllShiftWeeks({
   return out;
 }
 
+/// First ISO week kept in the plan for a year (2026 starts at KW 49).
+int planStartWeek(int year) => year == 2026 ? 49 : 1;
+
 /// Empty year calendar (all Frei) for self-entry.
 List<ShiftSlot> buildEmptyShiftWeeks(int year) {
   final weeks = _isoWeeksInYear(year);
+  final start = planStartWeek(year);
   final out = <ShiftSlot>[];
   final accent = accentForShiftLabel('Frei');
-  for (var w = 1; w <= weeks; w++) {
+  for (var w = start; w <= weeks; w++) {
     final monday = _mondayOfIsoWeek(year, w);
     final weekLabel = 'KW $w';
     for (var d = 0; d < 7; d++) {

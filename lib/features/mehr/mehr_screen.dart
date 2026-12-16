@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../motion/app_reveal.dart';
 import '../../providers/access_provider.dart';
+import '../../providers/tour_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../ui/schicht_shell.dart';
@@ -221,6 +222,26 @@ class _MehrScreenState extends ConsumerState<MehrScreen> {
                     },
                     child: const Text('Deutsche Feiertage eintragen'),
                   ),
+                  const SizedBox(height: 8),
+                  FilledButton.tonal(
+                    onPressed: () async {
+                      await notifier.applyStatutorySurcharges();
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Zuschläge laut Vertrag gesetzt: Nacht 25/40 %, '
+                            'Samstag 65/80 %, Sonntag 80/105/120 %, '
+                            'Feiertag 110/135/150 %. Steuerabzug geschätzt '
+                            'auf den Anteil über § 3b.',
+                          ),
+                        ),
+                      );
+                    },
+                    child: const Text(
+                      'Zuschläge laut Vertrag setzen',
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   FilledButton(
                     onPressed: () {
@@ -266,7 +287,7 @@ class _MehrScreenState extends ConsumerState<MehrScreen> {
                       ),
                       const SizedBox(height: 14),
                       DropdownButtonFormField<String>(
-                        value: _bandKind,
+                        initialValue: _bandKind,
                         isExpanded: true,
                         decoration: InputDecoration(
                           labelText: 'Schicht auswählen',
@@ -417,6 +438,24 @@ class _MehrScreenState extends ConsumerState<MehrScreen> {
                     value: settings.notifications,
                     onChanged: (v) =>
                         notifier.update(settings.copyWith(notifications: v)),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.tour_outlined, color: colors.primary),
+                    title: const Text('Erklär-Tour'),
+                    subtitle: Text(
+                      'App-Erklärung mit Ton nochmal anhören',
+                      style: TextStyle(color: colors.muted, fontSize: 12),
+                    ),
+                    trailing: Icon(Icons.chevron_right, color: colors.muted),
+                    onTap: () async {
+                      final email = ref.read(accessAccountProvider)?.email;
+                      if (email != null) {
+                        await ref.read(tourProvider.notifier).reset(email);
+                      }
+                      if (context.mounted) context.go('/tour');
+                    },
                   ),
                   const Divider(height: 1),
                   ListTile(
@@ -594,12 +633,14 @@ class _SurchargeCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (var i = 0; i < 7; i++)
-                ChoiceChip(
+          SizedBox(
+            height: 40,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: 7,
+              separatorBuilder: (_, __) => const SizedBox(width: 6),
+              itemBuilder: (context, i) {
+                return ChoiceChip(
                   label: Text(_dayLabels[i]),
                   selected: rule.days.contains(i),
                   onSelected: (sel) {
@@ -611,8 +652,9 @@ class _SurchargeCard extends StatelessWidget {
                     }
                     onChanged(rule.copyWith(days: next));
                   },
-                ),
-            ],
+                );
+              },
+            ),
           ),
           const SizedBox(height: 8),
           Row(
@@ -640,12 +682,13 @@ class _SurchargeCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           _NumField(
-            label: 'Steuerabzug (Schätzung) %',
+            label: 'Steuerabzug % (0 = steuerfrei)',
             value: rule.taxDeduction,
             onChanged: (v) => onChanged(rule.copyWith(taxDeduction: v)),
           ),
           Text(
-            'Manueller Abzug nur von diesem Zuschlag – keine Lohnbuchhaltung.',
+            'Schätzung auf den Anteil über der steuerfreien Grenze (§ 3b). '
+            'Kein Ersatz für die Lohnbuchhaltung.',
             style: TextStyle(color: colors.muted, fontSize: 11),
           ),
           const SizedBox(height: 8),
@@ -765,7 +808,7 @@ class _SchichtNummernBlock extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: DropdownButtonFormField<String>(
-                  value: list[i],
+                  initialValue: list[i],
                   isExpanded: true,
                   decoration: InputDecoration(
                     labelText: 'Früh / Spät / Nacht',
@@ -982,7 +1025,7 @@ class _ShiftWindowsBlockState extends State<_ShiftWindowsBlock> {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<int?>(
-            value: _filterNr,
+            initialValue: _filterNr,
             isExpanded: true,
             decoration: InputDecoration(
               labelText: 'Schichtnummer',
@@ -1198,7 +1241,7 @@ class _ShiftTimeRowState extends State<_ShiftTimeRow> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           DropdownButtonFormField<String>(
-            value: _shiftTypePresets.contains(_dropdown) ? _dropdown : 'Zusatz',
+            initialValue: _shiftTypePresets.contains(_dropdown) ? _dropdown : 'Zusatz',
             isExpanded: true,
             decoration: _box(colors, label: 'Welche Schicht'),
             items: [
@@ -1239,7 +1282,7 @@ class _ShiftTimeRowState extends State<_ShiftTimeRow> {
           ],
           const SizedBox(height: 8),
           DropdownButtonFormField<int>(
-            value: widget.schichtNr ?? _schichtNrFromNote(widget.label),
+            initialValue: widget.schichtNr ?? _schichtNrFromNote(widget.label),
             isExpanded: true,
             decoration: _box(colors, label: 'Schichtnummer'),
             hint: const Text('Nummer zuweisen'),
@@ -1304,12 +1347,10 @@ class _ShiftCountField extends StatefulWidget {
   const _ShiftCountField({
     required this.value,
     required this.onChanged,
-    this.label = 'Schicht-Nr.',
   });
 
   final int value;
   final ValueChanged<int> onChanged;
-  final String label;
 
   @override
   State<_ShiftCountField> createState() => _ShiftCountFieldState();
@@ -1349,7 +1390,7 @@ class _ShiftCountFieldState extends State<_ShiftCountField> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          widget.label,
+          'Schicht-Nr.',
           style: TextStyle(color: colors.muted, fontSize: 11),
         ),
         const SizedBox(height: 4),

@@ -38,6 +38,8 @@ bool isHolidayDate(DateTime now, List<String> holidays) {
   return false;
 }
 
+/// Geschätzter Lohnsteuer-Abzug auf steuerpflichtige Überstundenzuschläge.
+const kOvertimeTaxEstimatePercent = 35.0;
 
 class SurchargeRule {
   final String id;
@@ -103,7 +105,94 @@ class SurchargeRule {
   }
 }
 
+/// Betriebszuschläge laut Vertrag (§ 2 Samstag/Sonntag/Feiertag/Nacht).
+/// Höchster Satz gilt (kein Kumulieren). Steuerabzug = Schätzung auf den
+/// Anteil über der steuerfreien Grenze (§ 3b EStG); Samstag voll schätzpflichtig.
+const kStatutorySurchargeRules = <SurchargeRule>[
+  // Nacht 00–06: 40 % (18–24 läuft über nightPercent 25 %)
+  SurchargeRule(
+    id: 'r-nacht-frueh',
+    percent: 40,
+    days: {0, 1, 2, 3, 4, 5, 6},
+    from: '00:00',
+    to: '06:00',
+    taxDeduction: 13.1, // über 25 % steuerfrei
+  ),
+  // Samstag (einschl. Nacht)
+  SurchargeRule(
+    id: 'r-samstag-abend',
+    percent: 65,
+    days: {6},
+    from: '20:00',
+    to: '00:00',
+    taxDeduction: 35,
+  ),
+  SurchargeRule(
+    id: 'r-samstag-nacht',
+    percent: 80,
+    days: {6},
+    from: '00:00',
+    to: '06:00',
+    taxDeduction: 35,
+  ),
+  // Sonntag (einschl. Nacht)
+  SurchargeRule(
+    id: 'r-sonntag-tag',
+    percent: 80,
+    days: {0},
+    from: '06:00',
+    to: '18:00',
+    taxDeduction: 13.1, // über 50 % steuerfrei
+  ),
+  SurchargeRule(
+    id: 'r-sonntag-abend',
+    percent: 105,
+    days: {0},
+    from: '18:00',
+    to: '00:00',
+    taxDeduction: 18.3,
+  ),
+  SurchargeRule(
+    id: 'r-sonntag-nacht',
+    percent: 120,
+    days: {0},
+    from: '00:00',
+    to: '06:00',
+    taxDeduction: 20.4,
+  ),
+  // Feiertag (einschl. Nacht)
+  SurchargeRule(
+    id: 'r-feiertag-tag',
+    percent: 110,
+    days: {0, 1, 2, 3, 4, 5, 6},
+    from: '06:00',
+    to: '18:00',
+    taxDeduction: 0, // unter 125 % steuerfrei
+    holidays: kGermanPublicHolidays,
+  ),
+  SurchargeRule(
+    id: 'r-feiertag-abend',
+    percent: 135,
+    days: {0, 1, 2, 3, 4, 5, 6},
+    from: '18:00',
+    to: '00:00',
+    taxDeduction: 2.6,
+    holidays: kGermanPublicHolidays,
+  ),
+  SurchargeRule(
+    id: 'r-feiertag-nacht',
+    percent: 150,
+    days: {0, 1, 2, 3, 4, 5, 6},
+    from: '00:00',
+    to: '06:00',
+    taxDeduction: 5.8,
+    holidays: kGermanPublicHolidays,
+  ),
+];
+
 const _settingsPrefsKey = 'schichtzeit_settings_v1';
+const _statutorySurchargesFlag = 'schichtzeit_tariff_surcharges_v2';
+const _hourlyWageFlag = 'schichtzeit_hourly_wage_15_50_v1';
 
 /// Schichtplan Versand DZP – je Schicht 5 Zeiten.
 /// Früh: 1 · Spät: 3/5 · Nacht: 2/4/6/7
@@ -229,6 +318,78 @@ const kSchichtBandByIndex = <String>[
   'night', // 7
 ];
 
+/// Canonical band for Schicht 1–7: 1 Früh · 3+5 Spät · 2/4/6/7 Nacht.
+String kBandForSchichtNr(int nr) {
+  if (nr < 1 || nr > 7) return 'night';
+  return kSchichtBandByIndex[nr - 1];
+}
+
+String kLabelForBand(String band) => switch (band) {
+      'early' => 'Früh',
+      'late' => 'Spät',
+      _ => 'Nacht',
+    };
+
+String kNoteForBand(String band) => switch (band) {
+      'early' => 'Frühschicht',
+      'late' => 'Spätschicht',
+      _ => 'Nachtschicht',
+    };
+
+/// Put every window into Früh / Spät / Nacht by its Schichtnummer.
+AppSettingsState redistributeWindowsBySchicht(AppSettingsState s) {
+  final all = <ShiftWindow>[
+    ...s.earlyWindows,
+    ...s.lateWindows,
+    ...s.nightWindows,
+  ];
+  final early = <ShiftWindow>[];
+  final late = <ShiftWindow>[];
+  final night = <ShiftWindow>[];
+  for (final w in all) {
+    final nr = w.schichtNr ??
+        int.tryParse(
+          RegExp(r'Schicht\s*(\d+)', caseSensitive: false)
+                  .firstMatch(w.note)
+                  ?.group(1) ??
+              '',
+        );
+    final band = nr == null ? null : kBandForSchichtNr(nr);
+    final fixed = (nr != null && nr >= 1 && nr <= 7)
+        ? w.copyWith(schichtNr: nr, note: kNoteForBand(kBandForSchichtNr(nr)))
+        : w;
+    switch (band) {
+      case 'early':
+        early.add(fixed);
+      case 'late':
+        late.add(fixed);
+      case 'night':
+        night.add(fixed);
+      default:
+        // Keep unknown rows in their original list by id prefix / current home.
+        if (s.earlyWindows.any((x) => x.id == w.id)) {
+          early.add(w);
+        } else if (s.lateWindows.any((x) => x.id == w.id)) {
+          late.add(w);
+        } else {
+          night.add(w);
+        }
+    }
+  }
+  return s.copyWith(
+    earlyWindows: List<ShiftWindow>.unmodifiable(
+      early.isEmpty ? kDzpEarlyWindows : early,
+    ),
+    lateWindows: List<ShiftWindow>.unmodifiable(
+      late.isEmpty ? kDzpLateWindows : late,
+    ),
+    nightWindows: List<ShiftWindow>.unmodifiable(
+      night.isEmpty ? kDzpNightWindows : night,
+    ),
+    schichtBands: List<String>.unmodifiable(kSchichtBandByIndex),
+  );
+}
+
 class AppSettingsState {
   final double nightPercent;
   final double overtimePercent;
@@ -254,63 +415,12 @@ class AppSettingsState {
   const AppSettingsState({
     this.nightPercent = 25,
     this.overtimePercent = 0,
-    this.nightFrom = '20:00',
+    this.nightFrom = '18:00',
     this.nightTo = '06:00',
     this.targetDayHours = 8,
     this.targetWeekHours = 40,
-    this.hourlyWage = 18.5,
-    this.extraRules = const [
-      SurchargeRule(
-        id: 'r25',
-        percent: 25,
-        days: {0, 1, 2, 3, 4, 5, 6},
-        from: '18:00',
-        to: '00:00',
-      ),
-      SurchargeRule(
-        id: 'r40',
-        percent: 40,
-        days: {0, 1, 2, 3, 4, 5, 6},
-        from: '00:00',
-        to: '06:00',
-      ),
-      SurchargeRule(
-        id: 'r65',
-        percent: 65,
-        days: {6},
-        from: '20:00',
-        to: '00:00',
-      ),
-      SurchargeRule(
-        id: 'r80',
-        percent: 80,
-        days: {0},
-        from: '06:00',
-        to: '18:00',
-      ),
-      SurchargeRule(
-        id: 'r105',
-        percent: 105,
-        days: {0},
-        from: '18:00',
-        to: '00:00',
-      ),
-      SurchargeRule(
-        id: 'r120',
-        percent: 120,
-        days: {0},
-        from: '00:00',
-        to: '06:00',
-      ),
-      SurchargeRule(
-        id: 'r-feiertag',
-        percent: 100,
-        days: {0, 1, 2, 3, 4, 5, 6},
-        from: '00:00',
-        to: '00:00',
-        holidays: kGermanPublicHolidays,
-      ),
-    ],
+    this.hourlyWage = 15.5,
+    this.extraRules = kStatutorySurchargeRules,
     this.earlyWindows = kDzpEarlyWindows,
     this.lateWindows = kDzpLateWindows,
     this.nightWindows = kDzpNightWindows,
@@ -425,41 +535,39 @@ class AppSettingsState {
               SurchargeRule.fromJson(Map<String, dynamic>.from(e as Map)),
           ];
 
-    return AppSettingsState(
-      nightPercent:
-          (j['nightPercent'] as num?)?.toDouble() ?? base.nightPercent,
-      overtimePercent:
-          (j['overtimePercent'] as num?)?.toDouble() ?? base.overtimePercent,
-      nightFrom: j['nightFrom'] as String? ?? base.nightFrom,
-      nightTo: j['nightTo'] as String? ?? base.nightTo,
-      targetDayHours:
-          (j['targetDayHours'] as num?)?.toDouble() ?? base.targetDayHours,
-      targetWeekHours:
-          (j['targetWeekHours'] as num?)?.toDouble() ?? base.targetWeekHours,
-      hourlyWage: (j['hourlyWage'] as num?)?.toDouble() ?? base.hourlyWage,
-      extraRules: rules,
-      earlyWindows: wins('earlyWindows', base.earlyWindows),
-      lateWindows: wins('lateWindows', base.lateWindows),
-      nightWindows: wins('nightWindows', base.nightWindows),
-      earlyCount: (j['earlyCount'] as num?)?.toInt() ?? base.earlyCount,
-      lateCount: (j['lateCount'] as num?)?.toInt() ?? base.lateCount,
-      nightCount: (j['nightCount'] as num?)?.toInt() ?? base.nightCount,
-      schichtNummern: () {
-        final raw = j['schichtNummern'] as List?;
-        if (raw == null || raw.length != 7) return base.schichtNummern;
-        return [for (final e in raw) (e as num).toInt()];
-      }(),
-      schichtBands: () {
-        final raw = j['schichtBands'] as List?;
-        if (raw == null || raw.length != 7) return base.schichtBands;
-        return [for (final e in raw) '$e'];
-      }(),
-      notifications: j['notifications'] as bool? ?? base.notifications,
-      starIntensity:
-          (j['starIntensity'] as num?)?.toDouble() ?? base.starIntensity,
-      galaxyBrightness: (j['galaxyBrightness'] as num?)?.toDouble() ??
-          base.galaxyBrightness,
-      spacingPx: (j['spacingPx'] as num?)?.toDouble() ?? base.spacingPx,
+    return redistributeWindowsBySchicht(
+      AppSettingsState(
+        nightPercent:
+            (j['nightPercent'] as num?)?.toDouble() ?? base.nightPercent,
+        overtimePercent:
+            (j['overtimePercent'] as num?)?.toDouble() ?? base.overtimePercent,
+        nightFrom: j['nightFrom'] as String? ?? base.nightFrom,
+        nightTo: j['nightTo'] as String? ?? base.nightTo,
+        targetDayHours:
+            (j['targetDayHours'] as num?)?.toDouble() ?? base.targetDayHours,
+        targetWeekHours:
+            (j['targetWeekHours'] as num?)?.toDouble() ?? base.targetWeekHours,
+        hourlyWage: (j['hourlyWage'] as num?)?.toDouble() ?? base.hourlyWage,
+        extraRules: rules,
+        earlyWindows: wins('earlyWindows', base.earlyWindows),
+        lateWindows: wins('lateWindows', base.lateWindows),
+        nightWindows: wins('nightWindows', base.nightWindows),
+        earlyCount: (j['earlyCount'] as num?)?.toInt() ?? base.earlyCount,
+        lateCount: (j['lateCount'] as num?)?.toInt() ?? base.lateCount,
+        nightCount: (j['nightCount'] as num?)?.toInt() ?? base.nightCount,
+        schichtNummern: () {
+          final raw = j['schichtNummern'] as List?;
+          if (raw == null || raw.length != 7) return base.schichtNummern;
+          return [for (final e in raw) (e as num).toInt()];
+        }(),
+        schichtBands: List<String>.unmodifiable(kSchichtBandByIndex),
+        notifications: j['notifications'] as bool? ?? base.notifications,
+        starIntensity:
+            (j['starIntensity'] as num?)?.toDouble() ?? base.starIntensity,
+        galaxyBrightness: (j['galaxyBrightness'] as num?)?.toDouble() ??
+            base.galaxyBrightness,
+        spacingPx: (j['spacingPx'] as num?)?.toDouble() ?? base.spacingPx,
+      ),
     );
   }
 }
@@ -516,6 +624,19 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
         await prefs.setInt('schichtzeit_dzp_seed', 5);
       }
       _ensureGermanHolidays(persist: false);
+      if (prefs.getBool(_statutorySurchargesFlag) != true) {
+        state = state.copyWith(
+          nightPercent: 25,
+          nightFrom: '18:00',
+          nightTo: '06:00',
+          extraRules: List<SurchargeRule>.from(kStatutorySurchargeRules),
+        );
+        await prefs.setBool(_statutorySurchargesFlag, true);
+      }
+      if (prefs.getBool(_hourlyWageFlag) != true) {
+        state = state.copyWith(hourlyWage: 15.5);
+        await prefs.setBool(_hourlyWageFlag, true);
+      }
     } catch (e, st) {
       debugPrint('Settings restore failed: $e\n$st');
       _ensureGermanHolidays(persist: false);
@@ -665,11 +786,6 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
     });
   }
 
-  bool _windowIsSchicht(ShiftWindow w, int nr) {
-    if (w.schichtNr == nr) return true;
-    return RegExp('Schicht\\s*$nr\\b').hasMatch(w.note);
-  }
-
   String _defaultNoteForNr(int nr) {
     return switch (nr) {
       1 => 'Frühschicht',
@@ -679,7 +795,7 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
     };
   }
 
-  /// Assign Schicht 1–7 to Früh / Spät / Nacht (bands only — no note rewrite).
+  /// Assign Schicht 1–7 to Früh / Spät / Nacht and move matching times.
   void setSchichtBand(int index, String band) {
     if (index < 0 || index > 6) return;
     if (band != 'early' && band != 'late' && band != 'night') return;
@@ -691,10 +807,69 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
               : kSchichtBandByIndex[i],
       ];
       bands[index] = band;
-      return cur.copyWith(
+      final nr = index + 1;
+      final withBands = cur.copyWith(
         schichtBands: List<String>.unmodifiable(bands),
       );
+      // Force this Schichtnummer into the chosen band via temporary remap.
+      final forcedBands = [
+        for (var i = 0; i < 7; i++) i == index ? band : bands[i],
+      ];
+      // Rebuild using custom bands for this nr only, then redistribute by nr
+      // using a one-off band map.
+      final all = <ShiftWindow>[
+        ...withBands.earlyWindows,
+        ...withBands.lateWindows,
+        ...withBands.nightWindows,
+      ];
+      final early = <ShiftWindow>[];
+      final late = <ShiftWindow>[];
+      final night = <ShiftWindow>[];
+      for (final w in all) {
+        final wNr = w.schichtNr ??
+            int.tryParse(
+              RegExp(r'Schicht\s*(\d+)', caseSensitive: false)
+                      .firstMatch(w.note)
+                      ?.group(1) ??
+                  '',
+            );
+        String? target;
+        if (wNr == nr) {
+          target = band;
+        } else if (wNr != null && wNr >= 1 && wNr <= 7) {
+          target = forcedBands[wNr - 1];
+        }
+        final fixed = (wNr == nr)
+            ? w.copyWith(schichtNr: nr, note: kNoteForBand(band))
+            : w;
+        switch (target) {
+          case 'early':
+            early.add(fixed);
+          case 'late':
+            late.add(fixed);
+          case 'night':
+            night.add(fixed);
+          default:
+            if (withBands.earlyWindows.any((x) => x.id == w.id)) {
+              early.add(w);
+            } else if (withBands.lateWindows.any((x) => x.id == w.id)) {
+              late.add(w);
+            } else {
+              night.add(w);
+            }
+        }
+      }
+      return withBands.copyWith(
+        earlyWindows: List<ShiftWindow>.unmodifiable(early),
+        lateWindows: List<ShiftWindow>.unmodifiable(late),
+        nightWindows: List<ShiftWindow>.unmodifiable(night),
+      );
     });
+  }
+
+  /// Reset Zuteilung: 1 Früh · 3+5 Spät · 2/4/6/7 Nacht.
+  void applyCanonicalSchichtBands() {
+    _commit(redistributeWindowsBySchicht);
   }
 
   /// Set Schichtnummer on one time row — stays in place, keeps Schichtart.
@@ -764,34 +939,50 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
     _ensureGermanHolidays(ruleId: ruleId, persist: true);
   }
 
+  /// Setzt Zuschläge laut Betriebsvertrag (§ 2) inkl. Steuerabzug-Schätzung.
+  Future<void> applyStatutorySurcharges() async {
+    state = state.copyWith(
+      nightPercent: 25,
+      nightFrom: '18:00',
+      nightTo: '06:00',
+      extraRules: List<SurchargeRule>.from(kStatutorySurchargeRules),
+    );
+    _persist();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_statutorySurchargesFlag, true);
+    } catch (_) {}
+  }
+
   void _ensureGermanHolidays({String? ruleId, required bool persist}) {
     final current = _hydrated || _pending.isEmpty ? state : state;
     final rules = [...current.extraRules];
-    var idx = ruleId == null
-        ? rules.indexWhere((r) => r.id == 'r-feiertag')
-        : rules.indexWhere((r) => r.id == ruleId);
-    if (idx < 0) {
-      idx = rules.indexWhere((r) => r.holidays.isNotEmpty);
-    }
-    final holidayRule = SurchargeRule(
-      id: idx >= 0 ? rules[idx].id : 'r-feiertag',
-      percent: idx >= 0
-          ? (rules[idx].percent >= 100 ? rules[idx].percent : 100)
-          : 100,
-      days: const {0, 1, 2, 3, 4, 5, 6},
-      from: '00:00',
-      to: '00:00',
-      taxDeduction: idx >= 0 ? rules[idx].taxDeduction : 0,
-      holidays: kGermanPublicHolidays,
-    );
-    final already = idx >= 0 &&
-        rules[idx].holidays.length == kGermanPublicHolidays.length &&
-        rules[idx].holidays.toSet().containsAll(kGermanPublicHolidays);
-    if (already) return;
-    if (idx >= 0) {
-      rules[idx] = holidayRule;
+    if (ruleId != null) {
+      final idx = rules.indexWhere((r) => r.id == ruleId);
+      if (idx >= 0) {
+        rules[idx] = rules[idx].copyWith(holidays: kGermanPublicHolidays);
+      }
     } else {
-      rules.add(holidayRule);
+      var touched = false;
+      for (var i = 0; i < rules.length; i++) {
+        if (rules[i].holidays.isEmpty &&
+            !rules[i].id.startsWith('r-feiertag')) {
+          continue;
+        }
+        final same = rules[i].holidays.length == kGermanPublicHolidays.length &&
+            rules[i].holidays.toSet().containsAll(kGermanPublicHolidays);
+        if (same) continue;
+        rules[i] = rules[i].copyWith(holidays: kGermanPublicHolidays);
+        touched = true;
+      }
+      final hasHoliday = rules.any((r) => r.holidays.isNotEmpty);
+      if (!hasHoliday) {
+        rules.addAll(
+          kStatutorySurchargeRules.where((r) => r.holidays.isNotEmpty),
+        );
+        touched = true;
+      }
+      if (!touched && hasHoliday) return;
     }
     if (!_hydrated) {
       state = current.copyWith(extraRules: rules);
@@ -1016,26 +1207,33 @@ extension AppSettingsEconomics on AppSettingsState {
   }
 
   /// Highest matching surcharge % for [now] (night window + extra rules).
-  ({double percent, String label}) activeSurchargeAt(DateTime now) {
+  ({double percent, String label, double taxDeduction}) activeSurchargeAt(
+    DateTime now,
+  ) {
     final min = now.hour * 60 + now.minute;
     // DateTime.weekday: 1=Mon … 7=Sun → SurchargeRule: 0=Sun … 6=Sat
     final day = now.weekday % 7;
 
     var best = 0.0;
     var label = 'Kein Zuschlag';
+    var tax = 0.0;
 
     if (nightWindowComplete && isInTimeWindow(min, nightFrom, nightTo)) {
       best = nightPercent;
       label = 'Nachtzuschlag';
+      tax = 0; // bis 25 % steuerfrei nach § 3b
     }
 
     for (final rule in extraRules) {
       final holidayHit =
           rule.holidays.isNotEmpty && isHolidayDate(now, rule.holidays);
       if (holidayHit) {
+        if (!isClockFilled(rule.from) || !isClockFilled(rule.to)) continue;
+        if (!isInTimeWindow(min, rule.from, rule.to)) continue;
         if (rule.percent >= best) {
           best = rule.percent;
           label = 'Feiertagszuschlag';
+          tax = rule.taxDeduction;
         }
         continue;
       }
@@ -1045,10 +1243,17 @@ extension AppSettingsEconomics on AppSettingsState {
       if (!isInTimeWindow(min, rule.from, rule.to)) continue;
       if (rule.percent >= best) {
         best = rule.percent;
-        label = '+${rule.percent.toStringAsFixed(0)} % Regel';
+        tax = rule.taxDeduction;
+        label = rule.id.startsWith('r-sonntag')
+            ? 'Sonntagszuschlag'
+            : rule.id.startsWith('r-samstag')
+                ? 'Samstagszuschlag'
+                : rule.id.startsWith('r-nacht')
+                    ? 'Nachtzuschlag'
+                    : '+${rule.percent.toStringAsFixed(0)} % Regel';
       }
     }
-    return (percent: best, label: label);
+    return (percent: best, label: label, taxDeduction: tax);
   }
 
   LiveEconomics liveEconomics({
@@ -1060,7 +1265,11 @@ extension AppSettingsEconomics on AppSettingsState {
     final auto = autoEconomicsReady;
     final timeRules = auto
         ? activeSurchargeAt(now)
-        : (percent: nightPercent, label: 'Nachtzuschlag');
+        : (
+            percent: nightPercent,
+            label: 'Nachtzuschlag',
+            taxDeduction: 0.0,
+          );
 
     // Night minutes today from current elapsed session (approx from now-back).
     final sessionStart = running && segmentStartedAt != null
@@ -1111,6 +1320,7 @@ extension AppSettingsEconomics on AppSettingsState {
         ? (
             percent: overtimePercent,
             label: 'Überstundenzuschlag',
+            taxDeduction: kOvertimeTaxEstimatePercent,
           )
         : timeRules;
 
@@ -1120,10 +1330,15 @@ extension AppSettingsEconomics on AppSettingsState {
             ? 'Überstunden'
             : shiftLabelAt(now));
 
-    final nightEuro =
+    // Brutto-Zuschlag, dann Steuerabzug der greifenden Regel.
+    final nightGross =
         (night.inMinutes / 60.0) * hourlyWage * (timeRules.percent / 100.0);
-    final otEuro =
+    final nightNet =
+        nightGross * (1 - (timeRules.taxDeduction.clamp(0, 100) / 100.0));
+    final otGross =
         (overtime.inMinutes / 60.0) * hourlyWage * (overtimePercent / 100.0);
+    final otNet =
+        otGross * (1 - (kOvertimeTaxEstimatePercent.clamp(0, 100) / 100.0));
 
     return LiveEconomics(
       shiftLabel: shift,
@@ -1131,12 +1346,97 @@ extension AppSettingsEconomics on AppSettingsState {
       overtimePercent: overtimePercent,
       nightHours: night,
       overtimeHours: overtime,
-      surchargeEuro: nightEuro + otEuro,
+      surchargeEuro: nightNet + otNet,
       autoActive: auto,
       activeRuleLabel: active.label,
     );
   }
+
+  /// Euro-Zuschlag for one completed span on [day] (Nacht / Sonntag / Feiertag / ÜS).
+  /// Minute-by-minute with Steuerabzug der greifenden Regel (§ 3b: oft 0 %).
+  double surchargeEuroForSpan({
+    required DateTime day,
+    required String from,
+    required Duration span,
+  }) {
+    if (span <= Duration.zero) return 0;
+    final fromM = parseClockMinutes(from);
+    if (fromM == null) return 0;
+    final start = DateTime(
+      day.year,
+      day.month,
+      day.day,
+      fromM ~/ 60,
+      fromM % 60,
+    );
+    final end = start.add(span);
+    final minuteWage = hourlyWage / 60.0;
+
+    var euro = 0.0;
+    var cursor = start;
+    while (cursor.isBefore(end)) {
+      final hit = activeSurchargeAt(cursor);
+      if (hit.percent > 0) {
+        final gross = minuteWage * (hit.percent / 100.0);
+        euro += gross * (1 - (hit.taxDeduction.clamp(0, 100) / 100.0));
+      }
+      cursor = cursor.add(const Duration(minutes: 1));
+    }
+
+    final target = Duration(minutes: (targetDayHours * 60).round());
+    final ot = span > target ? span - target : Duration.zero;
+    if (ot > Duration.zero && overtimePercent > 0) {
+      final otGross =
+          (ot.inMinutes / 60.0) * hourlyWage * (overtimePercent / 100.0);
+      euro +=
+          otGross * (1 - (kOvertimeTaxEstimatePercent.clamp(0, 100) / 100.0));
+    }
+    return euro;
+  }
+
+  /// Sum Zuschläge for every completed range that falls on [day].
+  double surchargeEuroForDay({
+    required DateTime day,
+    required Iterable<
+            ({
+              String day,
+              String from,
+              String to,
+              Duration span,
+              String comeId,
+              String goId,
+            })>
+        ranges,
+    DateTime? Function(String raw)? parseDay,
+    DateTime? now,
+  }) {
+    final fallbackToday = now ?? DateTime.now();
+    var total = 0.0;
+    for (final r in ranges) {
+      DateTime? parsed;
+      if (parseDay != null) {
+        parsed = parseDay(r.day);
+      }
+      // Empty day on a stamp counts as "today", same as the Stunden-Wochenübersicht.
+      parsed ??= r.day.trim().isEmpty ? fallbackToday : null;
+      if (parsed == null) continue;
+      if (parsed.year != day.year ||
+          parsed.month != day.month ||
+          parsed.day != day.day) {
+        continue;
+      }
+      total += surchargeEuroForSpan(
+        day: day,
+        from: r.from,
+        span: r.span,
+      );
+    }
+    return total;
+  }
 }
+
+String formatSurchargeEuro(double value) =>
+    '${value.toStringAsFixed(2).replaceAll('.', ',')} €';
 
 /// Ticks every second so shift / surcharge labels flip on the clock.
 class _WallClockNotifier extends StateNotifier<DateTime> {

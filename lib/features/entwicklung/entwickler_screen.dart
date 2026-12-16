@@ -195,9 +195,7 @@ class EntwicklerScreen extends ConsumerWidget {
                 child: _InviteCreatePanel(
                   onCreated: (ticket) {
                     Clipboard.setData(
-                      ClipboardData(
-                        text: '${ticket.token}\n${ticket.sharePath}',
-                      ),
+                      ClipboardData(text: ticket.shareInstructions),
                     );
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
@@ -302,14 +300,13 @@ class EntwicklerScreen extends ConsumerWidget {
                               onTap: () {
                                 Clipboard.setData(
                                   ClipboardData(
-                                    text:
-                                        '${invites[i].token}\n${invites[i].sharePath}',
+                                    text: invites[i].shareInstructions,
                                   ),
                                 );
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text(
-                                      '${invites[i].token} kopiert',
+                                      '${invites[i].token} · Anleitung kopiert',
                                     ),
                                   ),
                                 );
@@ -344,14 +341,13 @@ class EntwicklerScreen extends ConsumerWidget {
                             onPressed: () {
                               Clipboard.setData(
                                 ClipboardData(
-                                  text:
-                                      '${invites[i].token}\n${invites[i].sharePath}',
+                                  text: invites[i].shareInstructions,
                                 ),
                               );
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
-                                    '${invites[i].token} kopiert',
+                                    '${invites[i].token} · Anleitung kopiert',
                                   ),
                                 ),
                               );
@@ -386,7 +382,7 @@ class EntwicklerScreen extends ConsumerWidget {
                                   ),
                                 );
                                 if (ok != true || !context.mounted) return;
-                                final err = ref
+                                final err = await ref
                                     .read(accessProvider.notifier)
                                     .deleteInvite(token);
                                 if (!context.mounted) return;
@@ -452,9 +448,9 @@ class _InviteCreatePanelState extends ConsumerState<_InviteCreatePanel> {
     super.dispose();
   }
 
-  void _create(AccessRole role) {
+  Future<void> _create(AccessRole role) async {
     final notifier = ref.read(accessProvider.notifier);
-    final ticket = notifier.createInvite(
+    final ticket = await notifier.createInvite(
       role,
       personName: _nameCtrl.text.trim(),
     );

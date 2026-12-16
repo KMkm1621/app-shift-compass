@@ -68,7 +68,7 @@ class _StoerungMeldenScreenState extends ConsumerState<StoerungMeldenScreen> {
 
     return SchichtShell(
       currentPath: '/einstellungen',
-      title: 'Störung melden',
+      title: 'Störungsmeldung',
       titleIcon: Icons.warning_amber_outlined,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -123,12 +123,15 @@ class _StoerungMeldenScreenState extends ConsumerState<StoerungMeldenScreen> {
                   children: [
                     Text('Maschine', style: TextStyle(color: colors.muted)),
                     const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final m in machines)
-                          ChoiceChip(
+                    SizedBox(
+                      height: 40,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: machines.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 8),
+                        itemBuilder: (context, i) {
+                          final m = machines[i];
+                          return ChoiceChip(
                             label: Text(
                               m.name,
                               style: const TextStyle(fontSize: 12),
@@ -139,8 +142,9 @@ class _StoerungMeldenScreenState extends ConsumerState<StoerungMeldenScreen> {
                             selectedColor: colors.primary.withAlpha(60),
                             backgroundColor: colors.secondaryContainer,
                             labelStyle: TextStyle(color: colors.ink),
-                          ),
-                      ],
+                          );
+                        },
+                      ),
                     ),
                     const SizedBox(height: 16),
                     Text('Priorität', style: TextStyle(color: colors.muted)),
