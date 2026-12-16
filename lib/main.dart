@@ -31,7 +31,7 @@ class FlutterGoApp extends ConsumerWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppTheme.systemUi,
       child: MaterialApp.router(
-        title: 'SchichtZeit',
+        title: 'SCHICHTZEITAPP1',
         theme: AppTheme.light(),
         darkTheme: AppTheme.dark(),
         themeMode: AppTheme.defaultMode,
